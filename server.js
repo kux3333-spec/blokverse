@@ -310,3 +310,19 @@ app.get('/api/games/:id', async (req, res) => {
 });
 
 server.listen(PORT, () => console.log('Blokverse uruchomiony na porcie ' + PORT));
+app.get('/api/users/:id/profile', async (req, res) => {
+    const result = await pool.query(
+        'SELECT id, username, blurb, avatar_data, owned_items, created_at FROM users WHERE id = $1',
+        [req.params.id]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: 'Nie znaleziono gracza.' });
+    const u = result.rows[0];
+    res.json({
+        ...u,
+        online: onlineUsers.has(u.id),
+        items: MARKET_ITEMS.filter(m => (u.owned_items || []).includes(m.id))
+    });
+});
+
+server.listen(PORT, () => console.log('Blokverse uruchomiony na porcie ' + PORT));
+
