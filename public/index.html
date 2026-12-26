@@ -5,8 +5,8 @@
     <title>BLOKVERSE - Klasyczna Platforma 3D (2009)</title>
     <link rel="stylesheet" href="style.css">
     <script src="/socket.io/socket.io.js"></script>
-    <script src="https://cloudflare.com"></script>
-    <script src="https://jsdelivr.net"></script>
+    <script src="/libs/three/build/three.min.js"></script>
+    <script src="/libs/fengari-web/dist/fengari-web.js"></script>
 </head>
 <body>
 <div id="page">
@@ -157,7 +157,7 @@
                         </div>
                         <div style="display:flex; gap:10px; margin-top:10px;">
                             <div style="flex:1;">
-                                <b>Edytor Skryptów Lua:</b> (Dostępne funkcje: print(), setColor("Nazwa", "#ff0000"), movePart("Nazwa", x, y, z), explode(x, y, z))
+                                <b>Edytor Skryptów Lua:</b> (Dostępne: print(), setColor("Nazwa", "#ff0000"), movePart("Nazwa", x, y, z), explode(x, y, z))
                                 <textarea id="lua-editor" style="width:100%;height:100px;font-family:monospace;background:#1e1e1e;color:#d4d4d4;padding:6px;">print("Witaj w Lua 2009!")
 setColor("Cegla_0_0", "#0066ff")</textarea><br>
                                 <button class="btn" onclick="runLuaScript()">▶ Uruchom skrypt Lua</button>
@@ -212,7 +212,7 @@ document.querySelectorAll('.nav-item').forEach(btn => {
 
 function openTab(tab) {
     if (!me) return;
-    stopPlayMode();
+    try { if (typeof stopPlayMode === 'function') stopPlayMode(); } catch(e) {}
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-content').forEach(v => v.classList.add('hidden'));
     document.getElementById('view-' + tab).classList.remove('hidden');
