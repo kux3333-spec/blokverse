@@ -9,15 +9,13 @@
     <script src="/libs/fengari-web/dist/fengari-web.js"></script>
 </head>
 <body>
-
 <div id="topbar">
     <div style="display:flex;align-items:center;gap:24px;">
         <div class="bv-logo" style="cursor:pointer;" onclick="openTab('home')">BLOKVERSE</div>
         <input type="text" id="search-bar-top" placeholder="Szukaj graczy po nicku..." onkeyup="if(event.key==='Enter') quickSearchTop()">
     </div>
-    <div id="account-bar">Sprawdzanie sesji...</div>
+    <div id="account-bar">Ładowanie...</div>
 </div>
-
 <div id="layout">
     <div id="sidebar">
         <div class="nav-item active" data-tab="home">Home</div>
@@ -31,126 +29,95 @@
         <div class="nav-item" data-tab="profile">My Profile</div>
         <div class="nav-item" data-tab="settings">Settings</div>
     </div>
-
     <div id="main-view">
         <div id="auth-box" class="hidden" style="max-width:850px;margin:40px auto;display:flex;gap:20px;">
             <div class="card" style="flex:1;">
-                <div class="card-title">Zaloguj się do Blokverse</div>
-                <div style="margin-bottom:6px;">Nazwa użytkownika</div>
-                <input type="text" id="login-username" style="width:100%;margin-bottom:12px;">
-                <div style="margin-bottom:6px;">Hasło</div>
-                <input type="password" id="login-password" style="width:100%;margin-bottom:14px;">
+                <div class="card-title">Zaloguj się</div>
+                <input type="text" id="login-username" placeholder="Login" style="width:100%;margin-bottom:10px;">
+                <input type="password" id="login-password" placeholder="Hasło" style="width:100%;margin-bottom:12px;">
                 <button class="btn btn-green" style="width:100%;" onclick="doLogin()">Zaloguj się</button>
                 <div id="login-err" style="color:#ff5252;margin-top:8px;"></div>
             </div>
             <div class="card" style="flex:1;">
-                <div class="card-title">Utwórz nowe konto</div>
-                <div style="margin-bottom:6px;">Wybierz nick (3-20 znaków)</div>
-                <input type="text" id="reg-username" style="width:100%;margin-bottom:12px;">
-                <div style="margin-bottom:6px;">Hasło (min. 5 znaków)</div>
-                <input type="password" id="reg-password" style="width:100%;margin-bottom:14px;">
-                <button class="btn" style="width:100%;" onclick="doRegister()">Zarejestruj się</button>
+                <div class="card-title">Rejestracja</div>
+                <input type="text" id="reg-username" placeholder="Nick (3-20 znaków)" style="width:100%;margin-bottom:10px;">
+                <input type="password" id="reg-password" placeholder="Hasło (min. 5 znaków)" style="width:100%;margin-bottom:12px;">
+                <button class="btn" style="width:100%;" onclick="doRegister()">Utwórz konto</button>
                 <div id="reg-err" style="color:#ff5252;margin-top:8px;"></div>
             </div>
         </div>
-
         <div id="logged-in-area" class="hidden" style="height:100%;">
             <div id="view-home" class="tab-content">
                 <div style="display:flex;gap:16px;margin-bottom:20px;">
                     <div class="hero-banner" style="flex:2;margin-bottom:0;">
                         <div>
                             <h1 style="font-size:26px;margin-bottom:6px;">Blokverse Platform</h1>
-                            <p style="color:#b8d8c0;margin-bottom:14px;">Graj w gry społeczności lub pobierz Blokverse Studio na komputer, aby tworzyć własne światy 3D.</p>
+                            <p style="color:#b8d8c0;margin-bottom:14px;">Graj w klasyczne Obby ze Studs lub pobierz Blokverse Studio na komputer.</p>
                             <button class="btn btn-green" onclick="openTab('games')">Przeglądaj Gry</button>
                             <button class="btn" onclick="openTab('download')">Pobierz Studio na PC</button>
                         </div>
                     </div>
                     <div class="card" style="flex:1;margin-bottom:0;background:linear-gradient(135deg,#231f3a,#161524);border-color:#5e4b8b;">
                         <div class="card-title">Catalog / Market</div>
-                        <p style="color:#bbb;margin-bottom:14px;">Odbierz nowe twarze, koszulki i nakrycia głowy z podglądem 3D.</p>
+                        <p style="color:#bbb;margin-bottom:14px;">Odbierz nowe twarze, koszulki i nakrycia głowy.</p>
                         <button class="btn" onclick="openTab('market')">Otwórz Katalog</button>
                     </div>
                 </div>
-
                 <div style="display:flex;align-items:center;gap:18px;margin-bottom:22px;">
-                    <div id="home-avatar-mini" style="width:90px;height:110px;border-radius:10px;overflow:hidden;border:1px solid #2d2b42;background:#181724;"></div>
+                    <div id="home-avatar-mini" style="width:110px;height:130px;border-radius:10px;overflow:hidden;border:1px solid #2d2b42;background:#181724;"></div>
                     <div>
                         <h2 style="font-size:22px;margin-bottom:6px;">Hello, <span class="u-name"></span>!</h2>
                         <div id="home-friends-strip" style="display:flex;gap:10px;align-items:center;color:#aaa;font-size:12px;"></div>
                     </div>
                 </div>
-
-                <div class="card">
-                    <div class="card-title">Popularne Gry na Blokverse</div>
-                    <div id="home-games-preview">Ładowanie gier...</div>
-                </div>
+                <div class="card"><div class="card-title">Popularne Gry na Blokverse</div><div id="home-games-preview">Ładowanie gier...</div></div>
             </div>
             <div id="view-games" class="tab-content hidden" style="height:100%;">
-                <div id="games-list-panel" class="card">
-                    <div class="card-title">Wszystkie Opublikowane Gry (Multiplayer)</div>
-                    <div id="games-catalog">Ładowanie...</div>
-                </div>
-                <div id="active-game-box" class="hidden" style="height:100%;display:flex;flex-direction:column;">
+                <div id="games-list-panel" class="card"><div class="card-title">Wszystkie Opublikowane Gry</div><div id="games-catalog">Ładowanie...</div></div>
+                <div id="active-game-box" class="hidden" style="height:100vh;width:100vw;position:fixed;top:0;left:0;z-index:998;background:#87ceeb;display:flex;flex-direction:column;">
                     <div style="background:#181724;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d2b42;">
                         <span id="playing-game-title" style="font-weight:bold;">Gra Multiplayer</span>
-                        <span style="color:#aaa;font-size:12px;">WSAD = Ruch | Spacja = Skok | PPM = Obrót kamery | LPM = Strzał RPG</span>
+                        <span style="color:#aaa;font-size:12px;">WSAD = Ruch | Spacja = Skok | PPM + Mysz = Obrót kamery | LPM = Strzał RPG</span>
                         <button class="btn btn-red" onclick="exitMultiplayerGame()">Opuść grę</button>
                     </div>
-                    <div id="game-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 100px);"></div>
+                    <div id="game-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 46px);"></div>
                 </div>
             </div>
-
-            <div id="view-market" class="tab-content hidden">
-                <div class="card">
-                    <div class="card-title">Katalog Przedmiotów Blokverse (Podgląd 3D i Data Powstania)</div>
-                    <div id="market-list">Ładowanie katalogu...</div>
-                </div>
-            </div>
-
+            <div id="view-market" class="tab-content hidden"><div class="card"><div class="card-title">Katalog Przedmiotów Blokverse</div><div id="market-list">Ładowanie...</div></div></div>
             <div id="view-avatar" class="tab-content hidden">
                 <div style="display:flex;gap:20px;align-items:flex-start;">
                     <div class="card" style="width:300px;text-align:center;">
-                        <div class="card-title">Podgląd 3D Avatara</div>
+                        <div class="card-title">Podgląd 3D (Obracaj myszką)</div>
                         <div id="avatar-3d-preview" style="margin:0 auto 12px auto;border-radius:8px;overflow:hidden;"></div>
                         <button class="btn btn-green" style="width:100%;" onclick="saveAvatarToDB()">Zapisz Wygląd</button>
                     </div>
                     <div style="flex:1;">
+                        <div class="card"><div class="card-title">Twoja Szafa</div><div id="wardrobe-items"></div></div>
                         <div class="card">
-                            <div class="card-title">Twoja Szafa (Twarze, Ubrania, Akcesoria)</div>
-                            <div id="wardrobe-items"></div>
-                        </div>
-                        <div class="card">
-                            <div class="card-title">Kolory Części Ciała</div>
-                            <div style="display:flex;gap:18px;flex-wrap:wrap;">
+                            <div class="card-title">Kolory Postaci i Paleta Ubrań</div>
+                            <div style="margin-bottom:12px;display:flex;gap:18px;">
                                 <label>Głowa: <input type="color" id="col-head" onchange="refreshAvatarPreview()"></label>
-                                <label>Tors: <input type="color" id="col-torso" onchange="refreshAvatarPreview()"></label>
-                                <label>Lewa ręka: <input type="color" id="col-larm" onchange="refreshAvatarPreview()"></label>
-                                <label>Prawa ręka: <input type="color" id="col-rarm" onchange="refreshAvatarPreview()"></label>
-                                <label>Lewa noga: <input type="color" id="col-lleg" onchange="refreshAvatarPreview()"></label>
-                                <label>Prawa noga: <input type="color" id="col-rleg" onchange="refreshAvatarPreview()"></label>
+                                <label>Lewa Ręka: <input type="color" id="col-larm" onchange="refreshAvatarPreview()"></label>
+                                <label>Prawa Ręka: <input type="color" id="col-rarm" onchange="refreshAvatarPreview()"></label>
                             </div>
+                            <div style="margin-bottom:8px;"><b>Koszulka (Tors):</b> <div id="palette-torso" style="margin-top:4px;"></div></div>
+                            <div style="margin-bottom:8px;"><b>Lewa Nogawka:</b> <div id="palette-leftLeg" style="margin-top:4px;"></div></div>
+                            <div><b>Prawa Nogawka:</b> <div id="palette-rightLeg" style="margin-top:4px;"></div></div>
                         </div>
                     </div>
                 </div>
             </div>
-
             <div id="view-friends" class="tab-content hidden">
                 <div class="card">
-                    <div class="card-title">Szukaj Graczy (Kliknij profil, aby zobaczyć konto i przedmioty)</div>
+                    <div class="card-title">Szukaj Graczy</div>
                     <div style="display:flex;gap:10px;margin-bottom:12px;">
-                        <input type="text" id="search-user-input" placeholder="Wpisz nazwę użytkownika..." style="width:280px;">
+                        <input type="text" id="search-user-input" placeholder="Wpisz nick..." style="width:280px;">
                         <button class="btn btn-green" onclick="searchUsers()">Szukaj</button>
                     </div>
                     <div id="search-results"></div>
                 </div>
-                <div class="card">
-                    <div class="card-title">Zaproszenia do Znajomych</div>
-                    <div id="friend-requests-list">Brak oczekujących zaproszeń.</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">Twoi Znajomi</div>
-                    <div id="friends-list">Ładowanie...</div>
-                </div>
+                <div class="card"><div class="card-title">Zaproszenia</div><div id="friend-requests-list">Brak zaproszeń.</div></div>
+                <div class="card"><div class="card-title">Znajomi</div><div id="friends-list">Ładowanie...</div></div>
             </div>
             <div id="view-user-profile" class="tab-content hidden">
                 <div style="display:flex;gap:20px;align-items:flex-start;">
@@ -163,95 +130,74 @@
                     <div style="flex:1;">
                         <div class="card">
                             <div class="card-title">Informacje o Koncie</div>
-                            <p style="margin-bottom:8px;"><b>ID Konta:</b> #<span id="pub-prof-id"></span></p>
-                            <p style="margin-bottom:8px;"><b>Data dołączenia:</b> <span id="pub-prof-date"></span></p>
-                            <p><b>Opis:</b> <span id="pub-prof-blurb"></span></p>
+                            <p><b>ID:</b> #<span id="pub-prof-id"></span> | <b>Dołączył:</b> <span id="pub-prof-date"></span></p>
+                            <p style="margin-top:8px;"><b>Opis:</b> <span id="pub-prof-blurb"></span></p>
                         </div>
-                        <div class="card">
-                            <div class="card-title">Przedmioty w Ekwipunku Gracza</div>
-                            <div id="pub-prof-items"></div>
-                        </div>
+                        <div class="card"><div class="card-title">Przedmioty Gracza</div><div id="pub-prof-items"></div></div>
                     </div>
                 </div>
             </div>
-
             <div id="view-download" class="tab-content hidden">
                 <div class="card" style="max-width:720px;margin:20px auto;">
                     <div class="card-title">Download Blokverse (Windows)</div>
-                    <p style="color:#b4b2c7;margin-bottom:18px;">Pobierz samodzielny program <b>Blokverse Studio</b> do tworzenia gier 3D (Sky + Baseplate + Spawn + Lua) lub <b>Client</b> do uruchamiania gier w osobnym oknie.</p>
-                    <div style="display:flex;gap:14px;margin-bottom:18px;">
-                        <a href="/download/studio" class="btn btn-green" style="flex:1;text-align:center;padding:14px;font-size:14px;">Pobierz Blokverse Studio (.bat)</a>
-                        <a href="/download/client" class="btn" style="flex:1;text-align:center;padding:14px;font-size:14px;">Pobierz Client Player (.bat)</a>
-                    </div>
-                    <div style="background:#13121c;padding:14px;border-radius:6px;border:1px solid #2d2b42;color:#ccc;line-height:1.6;">
-                        <b>Instrukcja:</b><br>
-                        1. Kliknij <b>Pobierz Blokverse Studio (.bat)</b> i otwórz pobrany plik na komputerze.<br>
-                        2. Otworzy się samodzielne okno programu Studio z niebem Sky, płytą Baseplate ze Studs i Spawnem.<br>
-                        3. Po zbudowaniu mapy kliknij <b>Opublikuj na Blokverse</b> — pojawi się od razu na stronie w zakładce Games!
+                    <p style="color:#b4b2c7;margin-bottom:18px;">Pobierz i uruchom raz <b>Blokverse Studio</b> lub <b>Blokverse Player</b>, aby zarejestrować aplikację w systemie Windows.</p>
+                    <div style="display:flex;gap:14px;">
+                        <a href="/download/studio" class="btn btn-green" style="flex:1;text-align:center;padding:14px;">Pobierz Blokverse Studio</a>
+                        <a href="/download/client" class="btn" style="flex:1;text-align:center;padding:14px;">Pobierz Blokverse Player</a>
                     </div>
                 </div>
             </div>
-
             <div id="view-studio" class="tab-content hidden" style="height:100vh;width:100vw;position:fixed;top:0;left:0;z-index:999;background:#111019;display:flex;flex-direction:column;">
-                <div style="background:#181724;border-bottom:1px solid #2d2b42;padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <div style="background:#181724;border-bottom:1px solid #2d2b42;padding:8px 14px;display:flex;gap:8px;align-items:center;">
                     <div class="bv-logo" style="font-size:18px;margin-right:12px;">BLOKVERSE STUDIO</div>
-                    <button class="btn" onclick="addPart({shape:'Block'})">+ Block (Studs)</button>
+                    <button class="btn" onclick="addPart({shape:'Block'})">+ Block</button>
                     <button class="btn" onclick="addPart({shape:'Cylinder'})">+ Cylinder</button>
                     <button class="btn" onclick="addPart({shape:'Sphere'})">+ Sphere</button>
                     <button class="btn" onclick="addPart({shape:'Wedge'})">+ Wedge</button>
                     <button class="btn" onclick="undoStudio()">Cofnij</button>
-                    <div style="width:1px;height:20px;background:#35324d;margin:0 4px;"></div>
-                    <button class="btn btn-green" onclick="enterPlayMode()">Testuj Mapę</button>
-                    <button class="btn btn-red" onclick="stopPlayMode()">Zatrzymaj Test</button>
-                    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-                        <input type="text" id="studio-game-title" placeholder="Wpisz nazwę gry..." style="width:200px;padding:6px 10px;">
-                        <button class="btn btn-green" onclick="publishGameToServer()">Opublikuj na Blokverse</button>
+                    <button class="btn btn-green" onclick="enterPlayMode()">Testuj</button>
+                    <button class="btn btn-red" onclick="stopPlayMode()">Stop</button>
+                    <div style="margin-left:auto;display:flex;gap:8px;">
+                        <input type="text" id="studio-game-title" placeholder="Nazwa gry..." style="width:190px;padding:6px;">
+                        <button class="btn btn-green" onclick="publishGameToServer()">Opublikuj</button>
                     </div>
                 </div>
                 <div style="display:flex;flex:1;overflow:hidden;">
                     <div style="flex:1;display:flex;flex-direction:column;">
-                        <div id="studio-canvas-wrap" style="flex:1;width:100%;"></div>
+                        <div id="studio-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 190px);background:#87ceeb;"></div>
                         <div style="height:140px;background:#161522;border-top:1px solid #2d2b42;display:flex;gap:10px;padding:8px;">
                             <div style="flex:1;display:flex;flex-direction:column;">
-                                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-                                    <span style="font-weight:bold;color:#00e676;">Skrypt Lua (print, setColor, movePart, explode)</span>
-                                    <button class="btn" style="padding:3px 10px;" onclick="runLuaScript()">Uruchom Lua</button>
-                                </div>
-                                <textarea id="lua-editor" style="flex:1;font-family:monospace;font-size:12px;">print("Blokverse Studio Lua uruchomione!")</textarea>
+                                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-weight:bold;color:#00e676;">Skrypt Lua</span><button class="btn" style="padding:3px 10px;" onclick="runLuaScript()">Uruchom</button></div>
+                                <textarea id="lua-editor" style="flex:1;font-family:monospace;font-size:12px;">print("Blokverse Studio!")</textarea>
                             </div>
-                            <div style="width:320px;display:flex;flex-direction:column;">
+                            <div style="width:300px;display:flex;flex-direction:column;">
                                 <span style="font-weight:bold;margin-bottom:4px;">Output</span>
                                 <div id="lua-console" style="flex:1;background:#0d0c14;border:1px solid #2d2b42;padding:6px;font-family:monospace;font-size:11px;overflow-y:auto;color:#00e676;">Ready.</div>
                             </div>
                         </div>
                     </div>
-                    <div style="width:270px;background:#181724;border-left:1px solid #2d2b42;display:flex;flex-direction:column;">
-                        <div style="padding:8px 12px;font-weight:bold;background:#201e30;border-bottom:1px solid #2d2b42;">Explorer</div>
-                        <div id="explorer-list" style="height:210px;overflow-y:auto;padding:8px;border-bottom:1px solid #2d2b42;"></div>
-                        <div style="padding:8px 12px;font-weight:bold;background:#201e30;border-bottom:1px solid #2d2b42;">Properties</div>
+                    <div style="width:260px;background:#181724;border-left:1px solid #2d2b42;display:flex;flex-direction:column;">
+                        <div style="padding:8px;font-weight:bold;background:#201e30;">Explorer</div>
+                        <div id="explorer-list" style="height:200px;overflow-y:auto;padding:8px;"></div>
+                        <div style="padding:8px;font-weight:bold;background:#201e30;">Properties</div>
                         <div id="inspector-fields" style="flex:1;overflow-y:auto;padding:10px;"></div>
                     </div>
                 </div>
             </div>
-
             <div id="view-profile" class="tab-content hidden">
-                <div class="card">
+                <div class="card" style="max-width:520px;">
                     <div class="card-title">Twój Profil: <span class="u-name"></span></div>
-                    <p style="margin-bottom:8px;"><b>ID Konta:</b> #<span id="u-id"></span></p>
-                    <p style="margin-bottom:8px;"><b>Dołączył:</b> <span id="u-date"></span></p>
-                    <p><b>Opis:</b> <span id="u-blurb"></span></p>
+                    <p style="margin-bottom:10px;"><b>ID:</b> #<span id="u-id"></span> | <b>Dołączył:</b> <span id="u-date"></span></p>
+                    <textarea id="my-blurb-input" rows="3" placeholder="Twój opis..." style="width:100%;margin-bottom:10px;"></textarea>
+                    <button class="btn btn-green" onclick="saveMyBlurb()">Zapisz Opis</button><span id="blurb-status" style="margin-left:10px;color:#00e676;"></span>
                 </div>
             </div>
-
             <div id="view-settings" class="tab-content hidden">
-                <div class="card" style="max-width:450px;">
-                    <div class="card-title">Ustawienia Konta — Zmiana Hasła</div>
-                    <div style="margin-bottom:6px;">Obecne hasło</div>
-                    <input type="password" id="old-pass" style="width:100%;margin-bottom:12px;">
-                    <div style="margin-bottom:6px;">Nowe hasło</div>
-                    <input type="password" id="new-pass" style="width:100%;margin-bottom:14px;">
-                    <button class="btn btn-green" onclick="changePass()">Zapisz nowe hasło</button>
-                    <div id="pass-status" style="margin-top:8px;"></div>
+                <div class="card" style="max-width:420px;">
+                    <div class="card-title">Zmiana Hasła</div>
+                    <input type="password" id="old-pass" placeholder="Obecne hasło" style="width:100%;margin-bottom:10px;">
+                    <input type="password" id="new-pass" placeholder="Nowe hasło" style="width:100%;margin-bottom:12px;">
+                    <button class="btn btn-green" onclick="changePass()">Zapisz</button><div id="pass-status" style="margin-top:8px;"></div>
                 </div>
             </div>
         </div>
@@ -260,26 +206,14 @@
 <script src="avatar.js"></script>
 <script src="studio.js"></script>
 <script>
-let socket = null;
-let me = null;
-
-function el(tag, cls, text) {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-document.querySelectorAll('.nav-item').forEach(btn => {
-    btn.addEventListener('click', () => openTab(btn.dataset.tab));
-});
+let socket = null, me = null;
+const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.className = c; if (txt !== undefined) n.textContent = txt; return n; };
+document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 
 function quickSearchTop() {
-    const val = document.getElementById('search-bar-top').value.trim();
-    if (!val) return;
-    openTab('friends');
-    document.getElementById('search-user-input').value = val;
-    searchUsers();
+    const v = document.getElementById('search-bar-top').value.trim();
+    if (!v) return;
+    openTab('friends'); document.getElementById('search-user-input').value = v; searchUsers();
 }
 
 function openTab(tab) {
@@ -287,343 +221,141 @@ function openTab(tab) {
     try { if (typeof stopPlayMode === 'function') stopPlayMode(); } catch(e) {}
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-content').forEach(v => v.classList.add('hidden'));
-
-    const viewEl = document.getElementById('view-' + tab);
-    if (viewEl) viewEl.classList.remove('hidden');
-
-    if (tab === 'home') {
-        loadGamesCatalog('home-games-preview');
-        renderHomeMiniAvatar();
-        loadHomeFriendsStrip();
-    }
+    const vEl = document.getElementById('view-' + tab);
+    if (vEl) vEl.classList.remove('hidden');
+    if (tab === 'home') { loadGamesCatalog('home-games-preview'); renderHomeMiniAvatar(); loadHomeFriendsStrip(); }
     if (tab === 'friends') loadFriends();
     if (tab === 'avatar') initAvatarEditor();
     if (tab === 'market') loadMarket();
     if (tab === 'studio') initEngine3D('studio-canvas-wrap');
-    if (tab === 'games') {
-        document.getElementById('games-list-panel').classList.remove('hidden');
-        document.getElementById('active-game-box').classList.add('hidden');
-        loadGamesCatalog('games-catalog');
-    }
+    if (tab === 'games') { document.getElementById('games-list-panel').classList.remove('hidden'); document.getElementById('active-game-box').classList.add('hidden'); loadGamesCatalog('games-catalog'); }
 }
 
 function renderHomeMiniAvatar() {
-    const wrap = document.getElementById('home-avatar-mini');
-    if (!wrap || typeof THREE === 'undefined') return;
-    const sc = new THREE.Scene();
-    sc.background = new THREE.Color(0x181724);
-    const cam = new THREE.PerspectiveCamera(42, 90 / 110, 0.1, 50);
-    cam.position.set(0, 3.3, 7.8);
-    cam.lookAt(0, 2.8, 0);
-    const ren = new THREE.WebGLRenderer({ antialias: true });
-    ren.setSize(90, 110);
-    wrap.innerHTML = '';
-    wrap.appendChild(ren.domElement);
-    sc.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const mesh = buildBlockyCharacter(me?.avatar_data || currentAvatar);
-    mesh.rotation.y = 0.35;
-    sc.add(mesh);
-    ren.render(sc, cam);
+    const w = document.getElementById('home-avatar-mini');
+    if (!w || typeof THREE === 'undefined') return;
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x181724);
+    const cam = new THREE.PerspectiveCamera(42, 110 / 130, 0.1, 50); cam.position.set(0, 3.3, 7.8); cam.lookAt(0, 2.8, 0);
+    const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setSize(110, 130);
+    w.innerHTML = ''; w.appendChild(ren.domElement); sc.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const m = buildBlockyCharacter(me?.avatar_data || currentAvatar); m.rotation.y = 0.35; sc.add(m); ren.render(sc, cam);
 }
 
 async function loadHomeFriendsStrip() {
-    const res = await fetch('/api/friends');
-    const data = await res.json();
-    const strip = document.getElementById('home-friends-strip');
-    if (!strip) return;
-    strip.innerHTML = '';
-    if (!data.friends || !data.friends.length) {
-        strip.textContent = 'Brak znajomych. Kliknij Friends, aby dodać graczy.';
-        return;
-    }
-    strip.appendChild(el('span', '', 'Friends (' + data.friends.length + '): '));
+    const data = await (await fetch('/api/friends')).json();
+    const s = document.getElementById('home-friends-strip'); s.innerHTML = '';
+    if (!data.friends?.length) { s.textContent = 'Brak znajomych.'; return; }
+    s.appendChild(el('span', '', 'Friends (' + data.friends.length + '): '));
     data.friends.forEach(f => {
-        const pill = el('span', '', f.username);
-        pill.style.cssText = 'cursor:pointer;background:#1b1a29;border:1px solid #2f2d47;padding:4px 10px;border-radius:14px;color:#fff;';
-        pill.onclick = () => openUserProfile(f.id);
-        strip.appendChild(pill);
+        const p = el('span', '', f.username);
+        p.style.cssText = 'cursor:pointer;background:#1b1a29;border:1px solid #2f2d47;padding:4px 10px;border-radius:14px;color:#fff;';
+        p.onclick = () => openUserProfile(f.id); s.appendChild(p);
     });
 }
+
 async function openUserProfile(userId) {
-    const res = await fetch('/api/users/' + userId + '/profile');
-    const u = await res.json();
+    const u = await (await fetch('/api/users/' + userId + '/profile')).json();
     if (u.error) return alert(u.error);
-
     openTab('user-profile');
-    document.getElementById('pub-prof-name').textContent = u.username;
-    document.getElementById('pub-prof-id').textContent = u.id;
-    document.getElementById('pub-prof-date').textContent = new Date(u.created_at).toLocaleDateString();
-    document.getElementById('pub-prof-blurb').textContent = u.blurb;
-    document.getElementById('pub-prof-status').textContent = u.online ? 'Status: Online teraz' : 'Status: Offline';
-
-    const addBtn = document.getElementById('pub-prof-add-btn');
-    if (u.id === me.id) addBtn.classList.add('hidden');
-    else {
-        addBtn.classList.remove('hidden');
-        addBtn.onclick = () => sendFriendReq(u.id);
+    document.getElementById('pub-prof-name').textContent = u.username; document.getElementById('pub-prof-id').textContent = u.id;
+    document.getElementById('pub-prof-date').textContent = new Date(u.created_at).toLocaleDateString(); document.getElementById('pub-prof-blurb').textContent = u.blurb;
+    document.getElementById('pub-prof-status').textContent = u.online ? 'Status: Online' : 'Status: Offline';
+    const addBtn = document.getElementById('pub-prof-add-btn'); addBtn.classList.toggle('hidden', u.id === me.id); addBtn.onclick = () => sendFriendReq(u.id);
+    const w = document.getElementById('pub-prof-3d');
+    if (w && typeof THREE !== 'undefined') {
+        const sc = new THREE.Scene(); sc.background = new THREE.Color(0x161522);
+        const cam = new THREE.PerspectiveCamera(45, 220 / 260, 0.1, 100); cam.position.set(0, 3.2, 8.2); cam.lookAt(0, 2.7, 0);
+        const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setSize(220, 260);
+        w.innerHTML = ''; w.appendChild(ren.domElement); sc.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const m = buildBlockyCharacter(u.avatar_data || currentAvatar); sc.add(m);
+        let drag = false, px = 0; ren.domElement.onmousedown = e => { drag = true; px = e.clientX; };
+        window.addEventListener('mousemove', e => { if (drag) { m.rotation.y += (e.clientX - px) * 0.02; px = e.clientX; } });
+        window.addEventListener('mouseup', () => drag = false);
+        (function anim() { if (document.getElementById('view-user-profile').classList.contains('hidden')) return; requestAnimationFrame(anim); if (!drag) m.rotation.y += 0.008; ren.render(sc, cam); })();
     }
-
-    const wrap = document.getElementById('pub-prof-3d');
-    if (wrap && typeof THREE !== 'undefined') {
-        const sc = new THREE.Scene();
-        sc.background = new THREE.Color(0x161522);
-        const cam = new THREE.PerspectiveCamera(45, 220 / 260, 0.1, 100);
-        cam.position.set(0, 3.2, 8.2);
-        cam.lookAt(0, 2.7, 0);
-        const ren = new THREE.WebGLRenderer({ antialias: true });
-        ren.setSize(220, 260);
-        wrap.innerHTML = '';
-        wrap.appendChild(ren.domElement);
-        sc.add(new THREE.AmbientLight(0xffffff, 0.9));
-        const mesh = buildBlockyCharacter(u.avatar_data || currentAvatar);
-        sc.add(mesh);
-        function animProf() {
-            if (document.getElementById('view-user-profile').classList.contains('hidden')) return;
-            requestAnimationFrame(animProf);
-            mesh.rotation.y += 0.018;
-            ren.render(sc, cam);
-        }
-        animProf();
-    }
-
-    const itemsBox = document.getElementById('pub-prof-items');
-    itemsBox.innerHTML = '';
-    if (!u.items || !u.items.length) {
-        itemsBox.textContent = 'Ten gracz nie ma jeszcze żadnych przedmiotów.';
-    } else {
-        const grid = el('div', 'grid-cards');
-        u.items.forEach(it => {
-            const tile = el('div', 'item-tile');
-            tile.appendChild(el('div', '', it.name));
-            tile.appendChild(el('small', '', 'Powstało: ' + it.created + ' | ' + it.desc));
-            grid.appendChild(tile);
-        });
-        itemsBox.appendChild(grid);
-    }
+    const ib = document.getElementById('pub-prof-items'); ib.innerHTML = '';
+    if (!u.items?.length) ib.textContent = 'Brak przedmiotów.';
+    else { const g = el('div', 'grid-cards'); u.items.forEach(it => { const t = el('div', 'item-tile'); t.style.textAlign = 'center'; t.append(createItemPreviewCanvas(it), el('div', '', it.name), el('small', '', it.created)); g.appendChild(t); }); ib.appendChild(g); }
 }
-
 async function initSession() {
-    try {
-        const res = await fetch('/api/me');
-        const data = await res.json();
-        const bar = document.getElementById('account-bar');
-
-        if (data.loggedIn) {
-            me = data.user;
-            bar.innerHTML = '';
-            const nameLink = el('span', '', me.username);
-            nameLink.style.cursor = 'pointer';
-            nameLink.onclick = () => openUserProfile(me.id);
-            const outBtn = el('button', 'btn', 'Wyloguj');
-            outBtn.onclick = doLogout;
-            bar.append(nameLink, outBtn);
-
-            document.getElementById('auth-box').classList.add('hidden');
-            document.getElementById('logged-in-area').classList.remove('hidden');
-
-            document.querySelectorAll('.u-name').forEach(e => e.textContent = me.username);
-            document.getElementById('u-id').textContent = me.id;
-            document.getElementById('u-date').textContent = new Date(me.created_at).toLocaleString();
-            document.getElementById('u-blurb').textContent = me.blurb;
-
-            if (!socket) {
-                socket = io();
-                socket.on('presence_update', () => {
-                    if (!document.getElementById('view-friends').classList.contains('hidden')) loadFriends();
-                });
-                socket.on('room_players', (list) => {
-                    list.forEach(p => { if (p.id !== socket.id) addRemotePlayer(p); });
-                });
-                socket.on('player_joined', (p) => { if (p.id !== socket.id) addRemotePlayer(p); });
-                socket.on('player_moved', (d) => {
-                    const m = remotePlayers.get(d.id);
-                    if (m) { m.position.set(d.x, d.y, d.z); m.rotation.y = d.rotY; }
-                });
-                socket.on('player_left', (id) => {
-                    const m = remotePlayers.get(id);
-                    if (m) { scene.remove(m); remotePlayers.delete(id); }
-                });
-                socket.on('remote_rpg', (d) => {
-                    if (isPlayMode) spawnRocketMesh(new THREE.Vector3(d.start.x, d.start.y, d.start.z), new THREE.Vector3(d.dir.x, d.dir.y, d.dir.z));
-                });
-            }
-
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('mode') === 'studio') openTab('studio');
-            else if (params.get('mode') === 'client') {
-                openTab('games');
-                if (params.get('gameId')) joinMultiplayerGame(params.get('gameId'));
-            } else {
-                openTab('home');
-            }
-        } else {
-            me = null;
-            bar.textContent = 'Gość';
-            document.getElementById('auth-box').classList.remove('hidden');
-            document.getElementById('logged-in-area').classList.add('hidden');
-        }
-    } catch (err) {
-        document.getElementById('account-bar').textContent = 'Błąd połączenia';
+    const data = await (await fetch('/api/me')).json();
+    const bar = document.getElementById('account-bar');
+    if (!data.loggedIn) { me = null; bar.textContent = 'Gość'; document.getElementById('auth-box').classList.remove('hidden'); document.getElementById('logged-in-area').classList.add('hidden'); return; }
+    me = data.user; bar.innerHTML = '';
+    const nl = el('span', '', me.username); nl.style.cursor = 'pointer'; nl.onclick = () => openUserProfile(me.id);
+    const ob = el('button', 'btn', 'Wyloguj'); ob.onclick = async () => { await fetch('/api/logout', { method: 'POST' }); if (socket) { socket.disconnect(); socket = null; } initSession(); };
+    bar.append(nl, ob);
+    document.getElementById('auth-box').classList.add('hidden'); document.getElementById('logged-in-area').classList.remove('hidden');
+    document.querySelectorAll('.u-name').forEach(e => e.textContent = me.username);
+    document.getElementById('u-id').textContent = me.id; document.getElementById('u-date').textContent = new Date(me.created_at).toLocaleString(); document.getElementById('my-blurb-input').value = me.blurb || '';
+    if (!socket) {
+        socket = io();
+        socket.on('room_players', l => l.forEach(p => { if (p.id !== socket.id) addRemotePlayer(p); }));
+        socket.on('player_joined', p => { if (p.id !== socket.id) addRemotePlayer(p); });
+        socket.on('player_moved', d => { const m = remotePlayers.get(d.id); if (m) { m.position.set(d.x, d.y, d.z); m.rotation.y = d.rotY; } });
+        socket.on('player_left', id => { const m = remotePlayers.get(id); if (m) { scene.remove(m); remotePlayers.delete(id); } });
+        socket.on('remote_rpg', d => { if (isPlayMode) spawnRocketMesh(new THREE.Vector3(d.start.x, d.start.y, d.start.z), new THREE.Vector3(d.dir.x, d.dir.y, d.dir.z)); });
     }
+    const p = new URLSearchParams(window.location.search), lp = p.get('launch') || '';
+    if (p.get('mode') === 'studio' || lp.includes('studio')) openTab('studio');
+    else if (p.get('mode') === 'client' || lp.includes('play')) { openTab('games'); const gid = p.get('gameId') || (lp.match(/play\/(\d+)/) || [])[1]; if (gid) joinMultiplayerGame(gid); }
+    else openTab('home');
 }
-function addRemotePlayer(p) {
-    if (remotePlayers.has(p.id)) scene.remove(remotePlayers.get(p.id));
-    const mesh = buildBlockyCharacter(p.avatar || currentAvatar);
-    mesh.position.set(p.x, p.y, p.z);
-    scene.add(mesh);
-    remotePlayers.set(p.id, mesh);
-}
+
+function addRemotePlayer(p) { if (remotePlayers.has(p.id)) scene.remove(remotePlayers.get(p.id)); const m = buildBlockyCharacter(p.avatar || currentAvatar); m.position.set(p.x, p.y, p.z); scene.add(m); remotePlayers.set(p.id, m); }
 
 async function loadGamesCatalog(targetId = 'games-catalog') {
-    const res = await fetch('/api/games');
-    const games = await res.json();
-    const box = document.getElementById(targetId);
-    if (!box) return;
-    box.innerHTML = '';
-    if (!games.length) {
-        box.textContent = 'Brak opublikowanych gier. Pobierz Blokverse Studio i opublikuj pierwszą grę!';
-        return;
-    }
+    const games = await (await fetch('/api/games')).json();
+    const box = document.getElementById(targetId); if (!box) return; box.innerHTML = '';
+    if (!games.length) { box.textContent = 'Brak gier.'; return; }
     const grid = el('div', 'grid-cards');
     games.forEach(g => {
         const tile = el('div', 'game-tile');
-        const thumb = el('div', '', g.title);
-        thumb.style.cssText = 'height:100px;background:#2e7d32;border-radius:6px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;font-weight:bold;';
-        const meta = el('div', '', 'Autor: ' + g.creator_name + ' | Online: ' + g.playersOnline);
-        meta.style.cssText = 'color:#8e8ca8;font-size:11px;margin-bottom:8px;';
-        const playBtn = el('button', 'btn btn-green', 'Graj teraz');
-        playBtn.style.cssText = 'width:100%;margin-bottom:6px;';
-        playBtn.onclick = () => joinMultiplayerGame(g.id);
-        const appLink = el('a', 'btn', 'Otwórz w Aplikacji');
-        appLink.href = '/download/client?gameId=' + g.id;
-        appLink.style.cssText = 'width:100%;text-align:center;';
-        tile.append(thumb, meta, playBtn, appLink);
-        grid.appendChild(tile);
+        const th = el('div', '', g.title); th.style.cssText = 'height:100px;background:#2e7d32;border-radius:6px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;font-weight:bold;';
+        const mt = el('div', '', 'Autor: ' + g.creator_name + ' | Online: ' + g.playersOnline); mt.style.cssText = 'color:#8e8ca8;font-size:11px;margin-bottom:8px;';
+        const pb = el('button', 'btn btn-green', 'Graj teraz'); pb.style.cssText = 'width:100%;margin-bottom:6px;'; pb.onclick = () => joinMultiplayerGame(g.id);
+        const ab = el('button', 'btn', 'Otwórz w Aplikacji'); ab.style.width = '100%'; ab.onclick = () => window.location.href = 'blokverse://play/' + g.id;
+        tile.append(th, mt, pb, ab); grid.appendChild(tile);
     });
     box.appendChild(grid);
 }
 
 async function joinMultiplayerGame(gameId) {
-    const res = await fetch('/api/games/' + gameId);
-    const game = await res.json();
+    const game = await (await fetch('/api/games/' + gameId)).json();
     if (game.error) return alert(game.error);
-
-    openTab('games');
-    currentGameId = game.id;
-    document.getElementById('main-view').classList.add('fullscreen-mode');
-    document.getElementById('games-list-panel').classList.add('hidden');
-    document.getElementById('active-game-box').classList.remove('hidden');
-    document.getElementById('playing-game-title').textContent = game.title + ' (Autor: ' + game.creator_name + ')';
-
-    initEngine3D('game-canvas-wrap');
-    loadSceneFromData(game.scene_data);
-    enterPlayMode();
-    runLuaScript();
-    socket.emit('join_game', { gameId: game.id });
+    openTab('games'); currentGameId = game.id;
+    document.getElementById('games-list-panel').classList.add('hidden'); document.getElementById('active-game-box').classList.remove('hidden');
+    document.getElementById('playing-game-title').textContent = game.title + ' (' + game.creator_name + ')';
+    initEngine3D('game-canvas-wrap'); loadSceneFromData(game.scene_data); enterPlayMode(); runLuaScript(); socket.emit('join_game', { gameId: game.id });
 }
 
-function exitMultiplayerGame() {
-    stopPlayMode();
-    currentGameId = null;
-    document.getElementById('main-view').classList.remove('fullscreen-mode');
-    document.getElementById('active-game-box').classList.add('hidden');
-    document.getElementById('games-list-panel').classList.remove('hidden');
-    loadGamesCatalog('games-catalog');
-}
-
-async function doRegister() {
-    const username = document.getElementById('reg-username').value;
-    const password = document.getElementById('reg-password').value;
-    const res = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-    const data = await res.json();
-    if (data.error) document.getElementById('reg-err').textContent = data.error; else initSession();
-}
-
-async function doLogin() {
-    const username = document.getElementById('login-username').value;
-    const password = document.getElementById('login-password').value;
-    const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-    const data = await res.json();
-    if (data.error) document.getElementById('login-err').textContent = data.error; else initSession();
-}
-
-async function doLogout() {
-    await fetch('/api/logout', { method: 'POST' });
-    if (socket) { socket.disconnect(); socket = null; }
-    initSession();
-}
-
-async function changePass() {
-    const oldPassword = document.getElementById('old-pass').value;
-    const newPassword = document.getElementById('new-pass').value;
-    const res = await fetch('/api/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oldPassword, newPassword }) });
-    const data = await res.json();
-    const elStatus = document.getElementById('pass-status');
-    elStatus.style.color = data.error ? '#ff5252' : '#00e676';
-    elStatus.textContent = data.error || data.message;
-}
+function exitMultiplayerGame() { stopPlayMode(); currentGameId = null; document.getElementById('active-game-box').classList.add('hidden'); document.getElementById('games-list-panel').classList.remove('hidden'); loadGamesCatalog('games-catalog'); }
+async function saveMyBlurb() { const d = await (await fetch('/api/profile/blurb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ blurb: document.getElementById('my-blurb-input').value }) })).json(); if (d.success) { me.blurb = d.blurb; document.getElementById('blurb-status').textContent = 'Zapisano!'; } }
+async function doRegister() { const d = await (await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('reg-username').value, password: document.getElementById('reg-password').value }) })).json(); if (d.error) document.getElementById('reg-err').textContent = d.error; else initSession(); }
+async function doLogin() { const d = await (await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('login-username').value, password: document.getElementById('login-password').value }) })).json(); if (d.error) document.getElementById('login-err').textContent = d.error; else initSession(); }
+async function changePass() { const d = await (await fetch('/api/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oldPassword: document.getElementById('old-pass').value, newPassword: document.getElementById('new-pass').value }) })).json(); document.getElementById('pass-status').textContent = d.error || d.message; }
 
 async function searchUsers() {
-    const q = document.getElementById('search-user-input').value;
-    const res = await fetch('/api/users/search?q=' + encodeURIComponent(q));
-    const users = await res.json();
-    const box = document.getElementById('search-results');
-    box.innerHTML = '';
-    if (!users.length) { box.textContent = 'Nie znaleziono graczy.'; return; }
+    const users = await (await fetch('/api/users/search?q=' + encodeURIComponent(document.getElementById('search-user-input').value))).json();
+    const box = document.getElementById('search-results'); box.innerHTML = '';
+    if (!users.length) { box.textContent = 'Brak wyników.'; return; }
     users.forEach(u => {
-        const row = el('div', 'user-row');
-        const left = el('span', '', u.username + (u.online ? ' (Online)' : ' (Offline)'));
-        const btns = el('div');
-        const profBtn = el('button', 'btn', 'Zobacz Profil');
-        profBtn.onclick = () => openUserProfile(u.id);
-        const addBtn = el('button', 'btn btn-green', 'Dodaj');
-        addBtn.style.marginLeft = '6px';
-        addBtn.onclick = () => sendFriendReq(u.id);
-        btns.append(profBtn, addBtn);
-        row.append(left, btns);
-        box.appendChild(row);
+        const r = el('div', 'user-row'), btns = el('div');
+        const pb = el('button', 'btn', 'Profil'); pb.onclick = () => openUserProfile(u.id);
+        const ab = el('button', 'btn btn-green', 'Dodaj'); ab.style.marginLeft = '6px'; ab.onclick = () => sendFriendReq(u.id);
+        btns.append(pb, ab); r.append(el('span', '', u.username), btns); box.appendChild(r);
     });
 }
-
-async function sendFriendReq(targetId) {
-    const res = await fetch('/api/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetId }) });
-    const data = await res.json();
-    alert(data.error || 'Zaproszenie wysłane!');
-}
-
+async function sendFriendReq(targetId) { const d = await (await fetch('/api/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetId }) })).json(); alert(d.error || 'Wysłano!'); }
 async function loadFriends() {
-    const res = await fetch('/api/friends');
-    const data = await res.json();
-    const reqBox = document.getElementById('friend-requests-list');
-    reqBox.innerHTML = '';
-    if (!data.requests.length) reqBox.textContent = 'Brak zaproszeń.';
-    data.requests.forEach(r => {
-        const row = el('div', 'user-row');
-        row.appendChild(el('span', '', r.username + ' wysłał zaproszenie'));
-        const okBtn = el('button', 'btn btn-green', 'Akceptuj');
-        okBtn.onclick = () => respondReq(r.request_id, 'accept');
-        row.appendChild(okBtn);
-        reqBox.appendChild(row);
-    });
-
-    const frBox = document.getElementById('friends-list');
-    frBox.innerHTML = '';
-    if (!data.friends.length) frBox.textContent = 'Brak znajomych.';
-    data.friends.forEach(f => {
-        const row = el('div', 'user-row');
-        row.appendChild(el('span', '', f.username + (f.online ? ' (Online)' : ' (Offline)')));
-        const profBtn = el('button', 'btn', 'Profil gracza');
-        profBtn.onclick = () => openUserProfile(f.id);
-        row.appendChild(profBtn);
-        frBox.appendChild(row);
-    });
+    const data = await (await fetch('/api/friends')).json();
+    const rb = document.getElementById('friend-requests-list'); rb.innerHTML = '';
+    if (!data.requests.length) rb.textContent = 'Brak zaproszeń.';
+    data.requests.forEach(r => { const row = el('div', 'user-row'), b = el('button', 'btn btn-green', 'Akceptuj'); b.onclick = async () => { await fetch('/api/friends/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestId: r.request_id, action: 'accept' }) }); loadFriends(); }; row.append(el('span', '', r.username), b); rb.appendChild(row); });
+    const fb = document.getElementById('friends-list'); fb.innerHTML = '';
+    if (!data.friends.length) fb.textContent = 'Brak znajomych.';
+    data.friends.forEach(f => { const row = el('div', 'user-row'), b = el('button', 'btn', 'Profil'); b.onclick = () => openUserProfile(f.id); row.append(el('span', '', f.username + (f.online ? ' (Online)' : ' (Offline)')), b); fb.appendChild(row); });
 }
-
-async function respondReq(requestId, action) {
-    await fetch('/api/friends/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestId, action }) });
-    loadFriends();
-}
-
 initSession();
 </script>
 </body>
