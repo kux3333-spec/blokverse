@@ -283,7 +283,6 @@ app.post('/api/friends/respond', async (req, res) => {
     else await pool.query('DELETE FROM friendships WHERE id = $1 AND receiver_id = $2', [requestId, req.session.userId]);
     res.json({ success: true });
 });
-
 app.post('/api/games/save', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Zaloguj się.' });
     const { gameId, title, sceneData } = req.body;
@@ -309,12 +308,8 @@ app.get('/api/games/:id', async (req, res) => {
     res.json(result.rows[0]);
 });
 
-server.listen(PORT, () => console.log('Blokverse uruchomiony na porcie ' + PORT));
 app.get('/api/users/:id/profile', async (req, res) => {
-    const result = await pool.query(
-        'SELECT id, username, blurb, avatar_data, owned_items, created_at FROM users WHERE id = $1',
-        [req.params.id]
-    );
+    const result = await pool.query('SELECT id, username, blurb, avatar_data, owned_items, created_at FROM users WHERE id = $1', [req.params.id]);
     if (!result.rows.length) return res.status(404).json({ error: 'Nie znaleziono gracza.' });
     const u = result.rows[0];
     res.json({
@@ -324,5 +319,37 @@ app.get('/api/users/:id/profile', async (req, res) => {
     });
 });
 
-server.listen(PORT, () => console.log('Blokverse uruchomiony na porcie ' + PORT));
+async function ensureDefaultObbyGame() {
+    try {
+        const gRes = await pool.query('SELECT id FROM games LIMIT 1');
+        if (gRes.rows.length > 0) return;
 
+        let uRes = await pool.query('SELECT id FROM users ORDER BY id ASC LIMIT 1');
+        if (!uRes.rows.length) {
+            const hash = await bcrypt.hash('admin12345', 10);
+            uRes = await pool.query("INSERT INTO users (username, password_hash, blurb) VALUES ('BlokverseAdmin', $1, 'Oficjalny twórca map Blokverse!') RETURNING id", [hash]);
+        }
+        const creatorId = uRes.rows[0].id;
+
+        const obbyParts = [
+            { name: 'StartPlatform', shape: 'Block', x: 0, y: 0, z: 0, sx: 16, sy: 1, sz: 16, color: '#2e7d32', studs: true, anchored: true, destructible: false },
+            { name: 'SpawnLocation', shape: 'Block', x: 0, y: 0.75, z: 0, sx: 6, sy: 0.5, sz: 6, color: '#9aa0a6', studs: false, isSpawn: true, anchored: true, destructible: false },
+            { name: 'ObbyStep1', shape: 'Block', x: 0, y: 1.5, z: -13, sx: 6, sy: 1, sz: 6, color: '#e53935', studs: true, anchored: true, destructible: false },
+            { name: 'ObbyStep2', shape: 'Block', x: 4, y: 3.0, z: -22, sx: 5, sy: 1, sz: 5, color: '#fdd835', studs: true, anchored: true, destructible: false },
+            { name: 'ObbyStep3', shape: 'Block', x: -3, y: 4.5, z: -31, sx: 5, sy: 1, sz: 5, color: '#1e88e5', studs: true, anchored: true, destructible: false },
+            { name: 'ObbyStep4', shape: 'Block', x: 0, y: 6.0, z: -40, sx: 4, sy: 1, sz: 8, color: '#fb8c00', studs: true, anchored: true, destructible: false },
+            { name: 'ObbyStep5', shape: 'Block', x: 0, y: 7.5, z: -51, sx: 5, sy: 1, sz: 5, color: '#8e24aa', studs: true, anchored: true, destructible: false },
+            { name: 'FinishPlatform', shape: 'Block', x: 0, y: 8.5, z: -64, sx: 16, sy: 1, sz: 16, color: '#00e676', studs: true, anchored: true, destructible: false }
+        ];
+
+        await pool.query(
+            'INSERT INTO games (creator_id, title, scene_data, is_published) VALUES ($1, $2, $3, TRUE)',
+            [creatorId, 'Blokverse Classic Obby (Studs)', JSON.stringify({ parts: obbyParts, luaCode: 'print("Witaj w Classic Obby! Skacz po klockach ze Studs!")' })]
+        );
+    } catch (e) {
+        console.error('Obby init info:', e.message);
+    }
+}
+setTimeout(ensureDefaultObbyGame, 3000);
+
+server.listen(PORT, () => console.log('Blokverse uruchomiony na porcie ' + PORT));
