@@ -1,4 +1,4 @@
-// === PEŁNOEKRANOWY SILNIK 3D: STUDIO + STUDS + LUA + RPG + MULTIPLAYER ===
+// === SILNIK 3D BLOKVERSE STUDIO & CLIENT (SKY + BASEPLATE + SPAWN + LUA) ===
 let scene, camera, renderer, raycaster, mouse;
 let studioInited = false;
 let parts = [];
@@ -37,14 +37,37 @@ function createStudTexture() {
     tex.wrapT = THREE.RepeatWrapping;
     return tex;
 }
+
+function createSpawnTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#9aa0a6';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#5f6368';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 240, 240);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(128, 128, 72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(128, 36); ctx.lineTo(128, 220);
+    ctx.moveTo(36, 128); ctx.lineTo(220, 128);
+    ctx.stroke();
+    return new THREE.CanvasTexture(c);
+}
+
 const studTex = createStudTexture();
+const spawnTex = createSpawnTexture();
 
 function resizeEngine3D() {
     if (!renderer || !camera || !activeCanvasWrapId) return;
     const wrap = document.getElementById(activeCanvasWrapId);
     if (!wrap) return;
-    const w = wrap.clientWidth || 800;
-    const h = wrap.clientHeight || 500;
+    const w = wrap.clientWidth || window.innerWidth - 270;
+    const h = wrap.clientHeight || window.innerHeight - 190;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -55,19 +78,23 @@ window.addEventListener('resize', resizeEngine3D);
 function initEngine3D(canvasContainerId) {
     activeCanvasWrapId = canvasContainerId;
     const wrap = document.getElementById(canvasContainerId);
+    if (!wrap || typeof THREE === 'undefined') return;
+
     if (!studioInited) {
         studioInited = true;
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x7ec0ee);
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0x87ceeb, 120, 350);
+
         camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
-        camera.position.set(18, 16, 24);
-        camera.lookAt(0, 2, 0);
+        camera.position.set(16, 14, 22);
+        camera.lookAt(0, 1, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true });
 
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.85));
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x557755, 0.9));
         const dl = new THREE.DirectionalLight(0xffffff, 0.85);
-        dl.position.set(25, 45, 20);
+        dl.position.set(30, 60, 25);
         scene.add(dl);
 
         raycaster = new THREE.Raycaster();
@@ -85,9 +112,8 @@ function initEngine3D(canvasContainerId) {
     }
     wrap.innerHTML = '';
     wrap.appendChild(renderer.domElement);
-    setTimeout(resizeEngine3D, 20);
+    setTimeout(resizeEngine3D, 30);
 }
-
 function onMouseDown3D(e) {
     const rect = renderer.domElement.getBoundingClientRect();
     mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -126,12 +152,12 @@ function onMouseMove3D(e) {
         if (!isPlayMode) {
             const r = camera.position.length();
             camera.position.set(r * Math.sin(camPitch) * Math.sin(camYaw), r * Math.cos(camPitch), r * Math.sin(camPitch) * Math.cos(camYaw));
-            camera.lookAt(0, 2, 0);
+            camera.lookAt(0, 1, 0);
         }
         return;
     }
 
-    if (isDraggingObj && selectedPart && !isPlayMode) {
+    if (isDraggingObj && selectedPart && !isPlayMode && selectedPart.name !== 'Baseplate') {
         const rect = renderer.domElement.getBoundingClientRect();
         mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -145,6 +171,7 @@ function onMouseMove3D(e) {
         }
     }
 }
+
 function makePartGeometry(shape) {
     if (shape === 'Cylinder') return new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
     if (shape === 'Sphere') return new THREE.SphereGeometry(0.5, 16, 16);
@@ -166,14 +193,14 @@ function addPart(cfg = {}) {
         id: 'Part_' + (parts.length + 1),
         name: cfg.name || ('Part_' + (parts.length + 1)),
         shape: cfg.shape || 'Block',
-        x: cfg.x ?? 0, y: cfg.y ?? 2, z: cfg.z ?? 0,
+        x: cfg.x ?? 0, y: cfg.y ?? 1.5, z: cfg.z ?? 0,
         sx: cfg.sx ?? 4, sy: cfg.sy ?? 2, sz: cfg.sz ?? 4,
         rx: cfg.rx ?? 0, ry: cfg.ry ?? 0, rz: cfg.rz ?? 0,
         color: cfg.color || '#00c853',
         studs: cfg.studs ?? true,
-        anchored: cfg.anchored ?? false,
-        destructible: cfg.destructible ?? true,
-        transparency: cfg.transparency ?? 0
+        isSpawn: cfg.isSpawn ?? false,
+        anchored: cfg.anchored ?? true,
+        destructible: cfg.destructible ?? true
     };
     const mesh = new THREE.Mesh(makePartGeometry(data.shape), new THREE.MeshLambertMaterial());
     scene.add(mesh);
@@ -192,19 +219,16 @@ function updatePartMesh(p) {
     p.mesh.scale.set(p.sx, p.sy, p.sz);
     p.mesh.rotation.set(THREE.MathUtils.degToRad(p.rx), THREE.MathUtils.degToRad(p.ry), THREE.MathUtils.degToRad(p.rz));
 
-    const tex = p.studs ? studTex.clone() : null;
-    if (tex) {
+    let tex = null;
+    if (p.isSpawn) {
+        tex = spawnTex;
+    } else if (p.studs) {
+        tex = studTex.clone();
         tex.needsUpdate = true;
         tex.repeat.set(Math.max(1, Math.round(p.sx / 2)), Math.max(1, Math.round(p.sz / 2)));
     }
-    p.mesh.material = new THREE.MeshLambertMaterial({
-        color: p.color,
-        map: tex,
-        transparent: p.transparency > 0,
-        opacity: 1 - p.transparency
-    });
+    p.mesh.material = new THREE.MeshLambertMaterial({ color: p.isSpawn ? '#ffffff' : p.color, map: tex });
 }
-
 function selectPart(p) {
     selectedPart = p;
     syncInspector();
@@ -215,33 +239,29 @@ function syncInspector() {
     const box = document.getElementById('inspector-fields');
     if (!box) return;
     if (!selectedPart) {
-        box.innerHTML = '<div style="color:#8e8ca8;">Kliknij obiekt na scenie lub w Explorerze.</div>';
+        box.innerHTML = '<div style="color:#8e8ca8;">Kliknij obiekt na scenie, aby edytować.</div>';
         return;
     }
     const p = selectedPart;
-    box.innerHTML = `
-        <div style="margin-bottom:6px;">Name: <input type="text" value="${p.name}" onchange="editProp('name', this.value)" style="width:120px;padding:3px;"></div>
-        <div style="margin-bottom:6px;">Shape: <select onchange="editProp('shape', this.value)" style="padding:3px;">
-            ${['Block','Cylinder','Sphere','Wedge'].map(s => `<option ${p.shape===s?'selected':''}>${s}</option>`).join('')}
-        </select></div>
-        <div style="margin-bottom:6px;">Pos X/Y/Z:
-            <input type="number" value="${p.x}" onchange="editProp('x', +this.value)" style="width:45px;padding:3px;">
-            <input type="number" value="${p.y}" onchange="editProp('y', +this.value)" style="width:45px;padding:3px;">
-            <input type="number" value="${p.z}" onchange="editProp('z', +this.value)" style="width:45px;padding:3px;">
-        </div>
-        <div style="margin-bottom:6px;">Size X/Y/Z:
-            <input type="number" value="${p.sx}" onchange="editProp('sx', +this.value)" style="width:45px;padding:3px;">
-            <input type="number" value="${p.sy}" onchange="editProp('sy', +this.value)" style="width:45px;padding:3px;">
-            <input type="number" value="${p.sz}" onchange="editProp('sz', +this.value)" style="width:45px;padding:3px;">
-        </div>
-        <div style="margin-bottom:6px;">Rot Y: <input type="number" value="${p.ry}" onchange="editProp('ry', +this.value)" style="width:55px;padding:3px;">
-        Color: <input type="color" value="${p.color}" onchange="editProp('color', this.value)"></div>
-        <label style="display:block;margin-bottom:4px;"><input type="checkbox" ${p.studs?'checked':''} onchange="editProp('studs', this.checked)"> Studs (Wypustki)</label>
-        <label style="display:block;margin-bottom:4px;"><input type="checkbox" ${p.anchored?'checked':''} onchange="editProp('anchored', this.checked)"> Anchored</label>
-        <label style="display:block;margin-bottom:8px;"><input type="checkbox" ${p.destructible?'checked':''} onchange="editProp('destructible', this.checked)"> Destructible (RPG)</label>
-        <button class="btn" onclick="duplicateSelected()">Duplikuj</button>
-        <button class="btn btn-red" onclick="deleteSelected()">Usuń</button>
-    `;
+    box.innerHTML =
+        '<div style="margin-bottom:6px;">Name: <input type="text" value="' + p.name + '" onchange="editProp(\'name\', this.value)" style="width:120px;padding:3px;"></div>' +
+        '<div style="margin-bottom:6px;">Shape: <select onchange="editProp(\'shape\', this.value)" style="padding:3px;">' +
+        ['Block','Cylinder','Sphere','Wedge'].map(s => '<option ' + (p.shape===s?'selected':'') + '>' + s + '</option>').join('') +
+        '</select></div>' +
+        '<div style="margin-bottom:6px;">Pos X/Y/Z: ' +
+        '<input type="number" value="' + p.x + '" onchange="editProp(\'x\', +this.value)" style="width:45px;padding:3px;"> ' +
+        '<input type="number" value="' + p.y + '" onchange="editProp(\'y\', +this.value)" style="width:45px;padding:3px;"> ' +
+        '<input type="number" value="' + p.z + '" onchange="editProp(\'z\', +this.value)" style="width:45px;padding:3px;"></div>' +
+        '<div style="margin-bottom:6px;">Size X/Y/Z: ' +
+        '<input type="number" value="' + p.sx + '" onchange="editProp(\'sx\', +this.value)" style="width:45px;padding:3px;"> ' +
+        '<input type="number" value="' + p.sy + '" onchange="editProp(\'sy\', +this.value)" style="width:45px;padding:3px;"> ' +
+        '<input type="number" value="' + p.sz + '" onchange="editProp(\'sz\', +this.value)" style="width:45px;padding:3px;"></div>' +
+        '<div style="margin-bottom:6px;">Rot Y: <input type="number" value="' + p.ry + '" onchange="editProp(\'ry\', +this.value)" style="width:55px;padding:3px;"> ' +
+        'Color: <input type="color" value="' + p.color + '" onchange="editProp(\'color\', this.value)"></div>' +
+        '<label style="display:block;margin-bottom:4px;"><input type="checkbox" ' + (p.studs?'checked':'') + ' onchange="editProp(\'studs\', this.checked)"> Studs (Wypustki)</label>' +
+        '<label style="display:block;margin-bottom:8px;"><input type="checkbox" ' + (p.destructible?'checked':'') + ' onchange="editProp(\'destructible\', this.checked)"> Zniszczalny (RPG w grze)</label>' +
+        '<button class="btn" onclick="duplicateSelected()">Duplikuj</button> ' +
+        '<button class="btn btn-red" onclick="deleteSelected()">Usuń</button>';
 }
 
 function editProp(key, val) {
@@ -254,12 +274,11 @@ function editProp(key, val) {
 
 function duplicateSelected() {
     if (!selectedPart) return;
-    const c = { ...selectedPart, mesh: undefined, x: selectedPart.x + 2, name: selectedPart.name + '_Copy' };
-    addPart(c);
+    addPart({ ...selectedPart, mesh: undefined, x: selectedPart.x + 2, name: selectedPart.name + '_Copy' });
 }
 
 function deleteSelected() {
-    if (!selectedPart) return;
+    if (!selectedPart || selectedPart.name === 'Baseplate') return;
     saveUndo();
     scene.remove(selectedPart.mesh);
     parts = parts.filter(p => p !== selectedPart);
@@ -275,29 +294,23 @@ function saveUndo() {
 
 function undoStudio() {
     if (!undoStack.length) return;
-    const snap = JSON.parse(undoStack.pop());
-    loadSceneFromData({ parts: snap });
+    loadSceneFromData({ parts: JSON.parse(undoStack.pop()) });
 }
 
 function refreshExplorer() {
     const list = document.getElementById('explorer-list');
     if (!list) return;
-    list.innerHTML = '<div style="font-weight:bold;color:#00e676;margin-bottom:4px;">Workspace</div>' + parts.map((p, idx) => `
-        <div onclick="selectPart(parts[${idx}])" style="padding:4px 8px;cursor:pointer;border-radius:4px;background:${p===selectedPart?'#00c853':'transparent'};color:${p===selectedPart?'#000':'#ddd'};">
-            ${p.name} <small style="opacity:0.7;">(${p.shape})</small>
-        </div>
-    `).join('');
+    list.innerHTML = '<div style="font-weight:bold;color:#00e676;margin-bottom:4px;">Workspace</div>' + parts.map((p, idx) =>
+        '<div onclick="selectPart(parts[' + idx + '])" style="padding:4px 8px;cursor:pointer;border-radius:4px;background:' + (p===selectedPart?'#00c853':'transparent') + ';color:' + (p===selectedPart?'#000':'#ddd') + ';">' +
+        p.name + ' <small style="opacity:0.7;">(' + p.shape + ')</small></div>'
+    ).join('');
 }
 
 function loadDefaultMap() {
     parts.forEach(p => scene.remove(p.mesh));
     parts = [];
-    addPart({ name: 'Baseplate', shape: 'Block', x: 0, y: -0.5, z: 0, sx: 80, sy: 1, sz: 80, color: '#2e7d32', studs: true, anchored: true, destructible: false });
-    for (let row = 0; row < 4; row++) {
-        for (let col = -2; col <= 2; col++) {
-            addPart({ name: `Block_${row}_${col}`, shape: 'Block', x: col * 2.1, y: 1 + row * 2.1, z: -10, sx: 2, sy: 2, sz: 2, color: row % 2 === 0 ? '#00c853' : '#263238', studs: true, anchored: false, destructible: true });
-        }
-    }
+    addPart({ name: 'Baseplate', shape: 'Block', x: 0, y: -0.5, z: 0, sx: 100, sy: 1, sz: 100, color: '#2e7d32', studs: true, anchored: true, destructible: false });
+    addPart({ name: 'SpawnLocation', shape: 'Block', x: 0, y: 0.25, z: 0, sx: 6, sy: 0.5, sz: 6, color: '#9aa0a6', studs: false, isSpawn: true, anchored: true, destructible: false });
     undoStack = [];
     selectPart(null);
 }
@@ -320,7 +333,7 @@ function runLuaScript() {
 
     try {
         window.LuaBridge = {
-            log: (msg) => { if (logEl) logEl.innerHTML += `<div>&gt; ${msg}</div>`; },
+            log: (msg) => { if (logEl) logEl.innerHTML += '<div>&gt; ' + msg + '</div>'; },
             setColor: (partName, hex) => {
                 const p = parts.find(x => x.name === partName);
                 if (p) { p.color = hex; updatePartMesh(p); }
@@ -332,29 +345,25 @@ function runLuaScript() {
             explodeAt: (x, y, z) => createExplosion(new THREE.Vector3(x, y, z))
         };
 
-        const wrapper = `
-            local js = require "js"
-            local bridge = js.global.LuaBridge
-            function print(msg) bridge:log(tostring(msg)) end
-            function setColor(name, hex) bridge:setColor(name, hex) end
-            function movePart(name, x, y, z) bridge:movePart(name, x, y, z) end
-            function explode(x, y, z) bridge:explodeAt(x, y, z) end
-            ${code}
-        `;
+        const wrapper = 'local js = require "js"\nlocal bridge = js.global.LuaBridge\n' +
+            'function print(msg) bridge:log(tostring(msg)) end\n' +
+            'function setColor(name, hex) bridge:setColor(name, hex) end\n' +
+            'function movePart(name, x, y, z) bridge:movePart(name, x, y, z) end\n' +
+            'function explode(x, y, z) bridge:explodeAt(x, y, z) end\n' + code;
         fengari.load(wrapper)();
     } catch (err) {
-        if (logEl) logEl.innerHTML += `<div style="color:#ff5252;">Błąd Lua: ${err.message}</div>`;
+        if (logEl) logEl.innerHTML += '<div style="color:#ff5252;">Błąd Lua: ' + err.message + '</div>';
     }
 }
 
-function enterPlayMode(isMultiplayerGame = false) {
+function enterPlayMode() {
     isPlayMode = true;
+    const spawn = parts.find(p => p.isSpawn) || { x: 0, y: 0.5, z: 0 };
     if (localPlayerMesh) scene.remove(localPlayerMesh);
     localPlayerMesh = buildBlockyCharacter(me?.avatar_data || currentAvatar);
-    localPlayerMesh.position.set(0, 0, 8);
+    localPlayerMesh.position.set(spawn.x, spawn.y + 0.5, spawn.z);
     scene.add(localPlayerMesh);
     playerVel.set(0, 0, 0);
-    if (!isMultiplayerGame) runLuaScript();
 }
 
 function stopPlayMode() {
@@ -363,10 +372,6 @@ function stopPlayMode() {
     remotePlayers.forEach(m => scene.remove(m));
     remotePlayers.clear();
     if (socket) socket.emit('leave_game');
-    if (camera) {
-        camera.position.set(18, 16, 24);
-        camera.lookAt(0, 2, 0);
-    }
 }
 
 function shootRPG() {
@@ -395,7 +400,6 @@ function createExplosion(pos) {
     toBreak.forEach(p => {
         scene.remove(p.mesh);
         parts = parts.filter(x => x !== p);
-
         for (let i = 0; i < 6; i++) {
             const shard = new THREE.Mesh(new THREE.BoxGeometry(p.sx * 0.45, p.sy * 0.45, p.sz * 0.45), new THREE.MeshLambertMaterial({ color: p.color }));
             shard.position.copy(p.mesh.position).add(new THREE.Vector3((Math.random()-0.5)*1.5, Math.random()*1.5, (Math.random()-0.5)*1.5));
@@ -449,7 +453,7 @@ function loop3D() {
         const r = rockets[i];
         r.mesh.position.addScaledVector(r.dir, 0.7);
         r.life--;
-        const hit = parts.find(p => p.name !== 'Baseplate' && p.mesh.position.distanceTo(r.mesh.position) < 2.2);
+        const hit = parts.find(p => p.name !== 'Baseplate' && !p.isSpawn && p.mesh.position.distanceTo(r.mesh.position) < 2.2);
         if (hit || r.life <= 0) {
             createExplosion(r.mesh.position);
             scene.remove(r.mesh);
@@ -491,6 +495,6 @@ async function publishGameToServer() {
     const data = await res.json();
     if (data.success) {
         currentGameId = data.gameId;
-        alert('Gra "' + title + '" została opublikowana! Jest teraz widoczna dla wszystkich graczy.');
+        alert('Gra "' + title + '" została opublikowana! Teraz każdy gracz widzi ją na stronie w zakładce Games.');
     }
 }
