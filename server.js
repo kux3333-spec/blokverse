@@ -50,7 +50,6 @@ async function initDB() {
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         ALTER TABLE users ADD COLUMN IF NOT EXISTS owned_items JSONB DEFAULT '["face_classic","shirt_none","hat_none","hat_green_cap"]';
-
         CREATE TABLE IF NOT EXISTS friendships (
             id SERIAL PRIMARY KEY,
             sender_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -82,17 +81,25 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/libs', express.static(path.join(__dirname, 'node_modules')));
 
 app.get('/download/studio', (req, res) => {
-    const url = 'https://' + req.get('host') + '/?mode=studio';
-    const bat = '@echo off\r\ntitle Blokverse Studio\r\nstart "" msedge --app="' + url + '" --start-maximized 2>nul || start "" chrome --app="' + url + '" --start-maximized 2>nul || start "" "' + url + '"\r\nexit';
+    const host = 'https://' + req.get('host');
+    const bat = '@echo off\r\ntitle Blokverse Studio\r\n' +
+        'reg add "HKCU\\Software\\Classes\\blokverse" /ve /d "URL:Blokverse Protocol" /f >nul 2>&1\r\n' +
+        'reg add "HKCU\\Software\\Classes\\blokverse" /v "URL Protocol" /d "" /f >nul 2>&1\r\n' +
+        'reg add "HKCU\\Software\\Classes\\blokverse\\shell\\open\\command" /ve /d "cmd /c start \\"\\" msedge --app=\\"' + host + '/?launch=%%1\\" --start-maximized" /f >nul 2>&1\r\n' +
+        'start "" msedge --app="' + host + '/?mode=studio" --start-maximized 2>nul || start "" chrome --app="' + host + '/?mode=studio" --start-maximized 2>nul || start "" "' + host + '/?mode=studio"\r\nexit';
     res.setHeader('Content-Disposition', 'attachment; filename="BlokverseStudio.bat"');
     res.setHeader('Content-Type', 'application/bat');
     res.send(bat);
 });
 
 app.get('/download/client', (req, res) => {
+    const host = 'https://' + req.get('host');
     const gameId = req.query.gameId || '';
-    const url = 'https://' + req.get('host') + '/?mode=client&gameId=' + gameId;
-    const bat = '@echo off\r\ntitle Blokverse Player\r\nstart "" msedge --app="' + url + '" --start-maximized 2>nul || start "" chrome --app="' + url + '" --start-maximized 2>nul || start "" "' + url + '"\r\nexit';
+    const bat = '@echo off\r\ntitle Blokverse Player\r\n' +
+        'reg add "HKCU\\Software\\Classes\\blokverse" /ve /d "URL:Blokverse Protocol" /f >nul 2>&1\r\n' +
+        'reg add "HKCU\\Software\\Classes\\blokverse" /v "URL Protocol" /d "" /f >nul 2>&1\r\n' +
+        'reg add "HKCU\\Software\\Classes\\blokverse\\shell\\open\\command" /ve /d "cmd /c start \\"\\" msedge --app=\\"' + host + '/?launch=%%1\\" --start-maximized" /f >nul 2>&1\r\n' +
+        'start "" msedge --app="' + host + '/?mode=client&gameId=' + gameId + '" --start-maximized 2>nul || start "" chrome --app="' + host + '/?mode=client&gameId=' + gameId + '" --start-maximized 2>nul || start "" "' + host + '/?mode=client&gameId=' + gameId + '"\r\nexit';
     res.setHeader('Content-Disposition', 'attachment; filename="BlokversePlayer.bat"');
     res.setHeader('Content-Type', 'application/bat');
     res.send(bat);
@@ -115,34 +122,28 @@ const gameRooms = new Map();
 io.on('connection', (socket) => {
     const userId = socket.request.session?.userId;
     const username = socket.request.session?.username;
-
     if (userId) {
         if (!onlineUsers.has(userId)) onlineUsers.set(userId, new Set());
         onlineUsers.get(userId).add(socket.id);
         io.emit('presence_update', { userId, online: true });
     }
-
     socket.on('join_game', async ({ gameId }) => {
         const roomName = 'game_' + gameId;
         socket.join(roomName);
         socket.currentGameRoom = roomName;
         socket.currentGameId = gameId;
-
         let avatar = { ...DEFAULT_AVATAR };
         if (userId) {
             const res = await pool.query('SELECT avatar_data FROM users WHERE id = $1', [userId]);
             if (res.rows.length && res.rows[0].avatar_data) avatar = res.rows[0].avatar_data;
         }
-
         if (!gameRooms.has(gameId)) gameRooms.set(gameId, new Map());
         const roomPlayers = gameRooms.get(gameId);
         const playerInfo = { id: socket.id, username: username || 'Gracz', x: 0, y: 2, z: 0, rotY: 0, avatar };
         roomPlayers.set(socket.id, playerInfo);
-
         socket.emit('room_players', Array.from(roomPlayers.values()));
         socket.to(roomName).emit('player_joined', playerInfo);
     });
-
     socket.on('player_move', (pos) => {
         if (!socket.currentGameId || !gameRooms.has(socket.currentGameId)) return;
         const p = gameRooms.get(socket.currentGameId).get(socket.id);
@@ -151,11 +152,9 @@ io.on('connection', (socket) => {
             socket.to(socket.currentGameRoom).emit('player_moved', { id: socket.id, x: pos.x, y: pos.y, z: pos.z, rotY: pos.rotY });
         }
     });
-
     socket.on('rpg_fired', (data) => {
         if (socket.currentGameRoom) socket.to(socket.currentGameRoom).emit('remote_rpg', data);
     });
-
     socket.on('leave_game', () => {
         if (socket.currentGameId && gameRooms.has(socket.currentGameId)) {
             gameRooms.get(socket.currentGameId).delete(socket.id);
@@ -164,7 +163,6 @@ io.on('connection', (socket) => {
             socket.currentGameId = null;
         }
     });
-
     socket.on('disconnect', () => {
         if (socket.currentGameId && gameRooms.has(socket.currentGameId)) {
             gameRooms.get(socket.currentGameId).delete(socket.id);
@@ -219,6 +217,13 @@ app.get('/api/me', async (req, res) => {
     res.json(result.rows.length ? { loggedIn: true, user: result.rows[0] } : { loggedIn: false });
 });
 
+app.post('/api/profile/blurb', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Zaloguj się.' });
+    const blurb = (req.body.blurb || '').slice(0, 200);
+    await pool.query('UPDATE users SET blurb = $1 WHERE id = $2', [blurb, req.session.userId]);
+    res.json({ success: true, blurb });
+});
+
 app.post('/api/change-password', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Brak dostępu' });
     const { oldPassword, newPassword } = req.body;
@@ -259,6 +264,12 @@ app.get('/api/users/search', async (req, res) => {
     res.json(result.rows.map(u => ({ ...u, online: onlineUsers.has(u.id) })));
 });
 
+app.get('/api/users/:id/profile', async (req, res) => {
+    const result = await pool.query('SELECT id, username, blurb, avatar_data, owned_items, created_at FROM users WHERE id = $1', [req.params.id]);
+    if (!result.rows.length) return res.status(404).json({ error: 'Nie znaleziono gracza.' });
+    const u = result.rows[0];
+    res.json({ ...u, online: onlineUsers.has(u.id), items: MARKET_ITEMS.filter(m => (u.owned_items || []).includes(m.id)) });
+});
 app.get('/api/friends', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Brak dostępu' });
     const uid = req.session.userId;
@@ -283,6 +294,7 @@ app.post('/api/friends/respond', async (req, res) => {
     else await pool.query('DELETE FROM friendships WHERE id = $1 AND receiver_id = $2', [requestId, req.session.userId]);
     res.json({ success: true });
 });
+
 app.post('/api/games/save', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Zaloguj się.' });
     const { gameId, title, sceneData } = req.body;
@@ -298,8 +310,7 @@ app.post('/api/games/save', async (req, res) => {
 
 app.get('/api/games', async (req, res) => {
     const result = await pool.query('SELECT g.id, g.title, g.updated_at, u.username AS creator_name FROM games g JOIN users u ON u.id = g.creator_id WHERE g.is_published = TRUE ORDER BY g.updated_at DESC');
-    const gamesWithCount = result.rows.map(g => ({ ...g, playersOnline: gameRooms.has(g.id) ? gameRooms.get(g.id).size : 0 }));
-    res.json(gamesWithCount);
+    res.json(result.rows.map(g => ({ ...g, playersOnline: gameRooms.has(g.id) ? gameRooms.get(g.id).size : 0 })));
 });
 
 app.get('/api/games/:id', async (req, res) => {
@@ -308,29 +319,15 @@ app.get('/api/games/:id', async (req, res) => {
     res.json(result.rows[0]);
 });
 
-app.get('/api/users/:id/profile', async (req, res) => {
-    const result = await pool.query('SELECT id, username, blurb, avatar_data, owned_items, created_at FROM users WHERE id = $1', [req.params.id]);
-    if (!result.rows.length) return res.status(404).json({ error: 'Nie znaleziono gracza.' });
-    const u = result.rows[0];
-    res.json({
-        ...u,
-        online: onlineUsers.has(u.id),
-        items: MARKET_ITEMS.filter(m => (u.owned_items || []).includes(m.id))
-    });
-});
-
 async function ensureDefaultObbyGame() {
     try {
         const gRes = await pool.query('SELECT id FROM games LIMIT 1');
         if (gRes.rows.length > 0) return;
-
         let uRes = await pool.query('SELECT id FROM users ORDER BY id ASC LIMIT 1');
         if (!uRes.rows.length) {
             const hash = await bcrypt.hash('admin12345', 10);
             uRes = await pool.query("INSERT INTO users (username, password_hash, blurb) VALUES ('BlokverseAdmin', $1, 'Oficjalny twórca map Blokverse!') RETURNING id", [hash]);
         }
-        const creatorId = uRes.rows[0].id;
-
         const obbyParts = [
             { name: 'StartPlatform', shape: 'Block', x: 0, y: 0, z: 0, sx: 16, sy: 1, sz: 16, color: '#2e7d32', studs: true, anchored: true, destructible: false },
             { name: 'SpawnLocation', shape: 'Block', x: 0, y: 0.75, z: 0, sx: 6, sy: 0.5, sz: 6, color: '#9aa0a6', studs: false, isSpawn: true, anchored: true, destructible: false },
@@ -341,14 +338,8 @@ async function ensureDefaultObbyGame() {
             { name: 'ObbyStep5', shape: 'Block', x: 0, y: 7.5, z: -51, sx: 5, sy: 1, sz: 5, color: '#8e24aa', studs: true, anchored: true, destructible: false },
             { name: 'FinishPlatform', shape: 'Block', x: 0, y: 8.5, z: -64, sx: 16, sy: 1, sz: 16, color: '#00e676', studs: true, anchored: true, destructible: false }
         ];
-
-        await pool.query(
-            'INSERT INTO games (creator_id, title, scene_data, is_published) VALUES ($1, $2, $3, TRUE)',
-            [creatorId, 'Blokverse Classic Obby (Studs)', JSON.stringify({ parts: obbyParts, luaCode: 'print("Witaj w Classic Obby! Skacz po klockach ze Studs!")' })]
-        );
-    } catch (e) {
-        console.error('Obby init info:', e.message);
-    }
+        await pool.query('INSERT INTO games (creator_id, title, scene_data, is_published) VALUES ($1, $2, $3, TRUE)', [uRes.rows[0].id, 'Blokverse Classic Obby (Studs)', JSON.stringify({ parts: obbyParts, luaCode: 'print("Witaj w Classic Obby! Skacz po klockach ze Studs!")' })]);
+    } catch (e) { console.error('Obby init:', e.message); }
 }
 setTimeout(ensureDefaultObbyGame, 3000);
 
