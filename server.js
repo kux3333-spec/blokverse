@@ -18,18 +18,18 @@ const pool = new Pool({
 });
 
 const MARKET_ITEMS = [
-    { id: 'face_classic', name: 'Klasyczny Uśmiech', type: 'face', created: '2008-05-12', price: 0, desc: 'Oryginalna buźka z 2008 roku' },
-    { id: 'face_epic', name: 'Epicka Twarz (:D)', type: 'face', created: '2009-02-18', price: 0, desc: 'Szeroki uśmiech weterana' },
-    { id: 'face_cool', name: 'Okulary Przeciwsłoneczne', type: 'face', created: '2009-07-04', price: 0, desc: 'Stylówa na lato 2009' },
-    { id: 'face_angry', name: 'Groźny Wojownik', type: 'face', created: '2009-10-31', price: 0, desc: 'Gotowy na bitwę RPG' },
-    { id: 'shirt_none', name: 'Brak Koszulki (Goły Tors)', type: 'shirt', created: '2008-01-01', price: 0, desc: 'Klasyczny kolorowy tors' },
-    { id: 'shirt_blox', name: 'Koszulka BLOKVERSE 2009', type: 'shirt', created: '2009-01-15', price: 0, desc: 'Oficjalny T-Shirt platformy' },
-    { id: 'shirt_noob', name: 'Strój Klasycznego Nooba', type: 'shirt', created: '2008-08-20', price: 0, desc: 'Niebieski tors z emblematem' },
-    { id: 'shirt_admin', name: 'Bluza Buildera / Admina', type: 'shirt', created: '2009-04-01', price: 0, desc: 'Czarna bluza twórcy gier' },
-    { id: 'hat_none', name: 'Brak Czapki', type: 'hat', created: '2008-01-01', price: 0, desc: 'Odkryta żółta głowa' },
-    { id: 'hat_red_cap', name: 'Czerwona Czapka z Daszkiem', type: 'hat', created: '2008-06-10', price: 0, desc: 'Legendarna czapka z daszkiem' },
-    { id: 'hat_tophat', name: 'Czarny Cylinder Dżentelmena', type: 'hat', created: '2009-03-22', price: 0, desc: 'Elegancki wysoki cylinder' },
-    { id: 'hat_crown', name: 'Złota Korona Króla', type: 'hat', created: '2009-11-11', price: 0, desc: 'Korona dla najlepszych budowniczych' }
+    { id: 'face_classic', name: 'Klasyczny Uśmiech', type: 'face', created: '2008-05-12', desc: 'Oryginalna buźka z 2008 roku' },
+    { id: 'face_epic', name: 'Epicka Twarz (:D)', type: 'face', created: '2009-02-18', desc: 'Szeroki uśmiech weterana' },
+    { id: 'face_cool', name: 'Okulary Przeciwsłoneczne', type: 'face', created: '2009-07-04', desc: 'Stylówa na lato 2009' },
+    { id: 'face_angry', name: 'Groźny Wojownik', type: 'face', created: '2009-10-31', desc: 'Gotowy na bitwę RPG' },
+    { id: 'shirt_none', name: 'Brak Koszulki (Goły Tors)', type: 'shirt', created: '2008-01-01', desc: 'Klasyczny kolorowy tors' },
+    { id: 'shirt_blox', name: 'Koszulka BLOKVERSE 2009', type: 'shirt', created: '2009-01-15', desc: 'Oficjalny T-Shirt platformy' },
+    { id: 'shirt_noob', name: 'Strój Klasycznego Nooba', type: 'shirt', created: '2008-08-20', desc: 'Niebieski tors z emblematem' },
+    { id: 'shirt_admin', name: 'Bluza Buildera / Admina', type: 'shirt', created: '2009-04-01', desc: 'Czarna bluza twórcy gier' },
+    { id: 'hat_none', name: 'Brak Czapki', type: 'hat', created: '2008-01-01', desc: 'Odkryta żółta głowa' },
+    { id: 'hat_red_cap', name: 'Czerwona Czapka z Daszkiem', type: 'hat', created: '2008-06-10', desc: 'Legendarna czapka z daszkiem' },
+    { id: 'hat_tophat', name: 'Czarny Cylinder Dżentelmena', type: 'hat', created: '2009-03-22', desc: 'Elegancki wysoki cylinder' },
+    { id: 'hat_crown', name: 'Złota Korona Króla', type: 'hat', created: '2009-11-11', desc: 'Korona dla najlepszych budowniczych' }
 ];
 
 async function initDB() {
@@ -73,6 +73,28 @@ async function initDB() {
 initDB().catch(err => console.error('Błąd bazy:', err));
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/libs', express.static(path.join(__dirname, 'node_modules')));
+
+app.get('/download/studio', (req, res) => {
+    const host = req.protocol + '://' + req.get('host');
+    const hta = '<html><head><title>BlokVerse Studio 2009</title>' +
+        '<HTA:APPLICATION ID="BVStudio" APPLICATIONNAME="BlokVerse Studio" BORDER="thick" CAPTION="yes" MAXIMIZEBUTTON="yes" MINIMIZEBUTTON="yes" SYSMENU="yes" WINDOWSTATE="maximize" />' +
+        '</head><body style="margin:0;overflow:hidden;"><iframe src="' + host + '/?app=studio" style="width:100vw;height:100vh;border:none;"></iframe></body></html>';
+    res.setHeader('Content-Disposition', 'attachment; filename="BlokVerseStudio2009.hta"');
+    res.setHeader('Content-Type', 'application/hta');
+    res.send(hta);
+});
+
+app.get('/download/client', (req, res) => {
+    const host = req.protocol + '://' + req.get('host');
+    const gameId = req.query.gameId || '';
+    const hta = '<html><head><title>BlokVerse Player 2009</title>' +
+        '<HTA:APPLICATION ID="BVPlayer" APPLICATIONNAME="BlokVerse Player" BORDER="thick" CAPTION="yes" MAXIMIZEBUTTON="yes" MINIMIZEBUTTON="yes" SYSMENU="yes" WINDOWSTATE="maximize" />' +
+        '</head><body style="margin:0;overflow:hidden;"><iframe src="' + host + '/?app=client&gameId=' + gameId + '" style="width:100vw;height:100vh;border:none;"></iframe></body></html>';
+    res.setHeader('Content-Disposition', 'attachment; filename="BlokVersePlayer2009.hta"');
+    res.setHeader('Content-Type', 'application/hta');
+    res.send(hta);
+});
 
 const sessionMiddleware = session({
     store: new pgSession({ pool, tableName: 'session' }),
@@ -275,10 +297,7 @@ app.post('/api/games/save', async (req, res) => {
 
 app.get('/api/games', async (req, res) => {
     const result = await pool.query('SELECT g.id, g.title, g.updated_at, u.username AS creator_name FROM games g JOIN users u ON u.id = g.creator_id WHERE g.is_published = TRUE ORDER BY g.updated_at DESC');
-    const gamesWithCount = result.rows.map(g => ({
-        ...g,
-        playersOnline: gameRooms.has(g.id) ? gameRooms.get(g.id).size : 0
-    }));
+    const gamesWithCount = result.rows.map(g => ({ ...g, playersOnline: gameRooms.has(g.id) ? gameRooms.get(g.id).size : 0 }));
     res.json(gamesWithCount);
 });
 
@@ -288,4 +307,4 @@ app.get('/api/games/:id', async (req, res) => {
     res.json(result.rows[0]);
 });
 
-server.listen(PORT, () => console.log(`Serwer działa na porcie ${PORT}`));
+server.listen(PORT, () => console.log('Serwer działa na porcie ' + PORT));
