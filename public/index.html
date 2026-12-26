@@ -85,91 +85,71 @@
                     <div id="home-games-preview">Ładowanie gier...</div>
                 </div>
             </div>
-<!DOCTYPE html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <title>BLOKVERSE</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/libs/three/build/three.min.js"></script>
-    <script src="/libs/fengari-web/dist/fengari-web.js"></script>
-</head>
-<body>
-
-<div id="topbar">
-    <div style="display:flex;align-items:center;gap:24px;">
-        <div class="bv-logo" style="cursor:pointer;" onclick="openTab('home')">BLOKVERSE</div>
-        <input type="text" id="search-bar-top" placeholder="Szukaj graczy po nicku..." onkeyup="if(event.key==='Enter') quickSearchTop()">
-    </div>
-    <div id="account-bar">Sprawdzanie sesji...</div>
-</div>
-
-<div id="layout">
-    <div id="sidebar">
-        <div class="nav-item active" data-tab="home">Home</div>
-        <div class="nav-item" data-tab="games">Games</div>
-        <div class="nav-item" data-tab="market">Catalog / Market</div>
-        <div class="nav-item" data-tab="avatar">Avatar</div>
-        <div class="nav-item" data-tab="friends">Friends</div>
-        <div class="sidebar-divider"></div>
-        <div class="nav-item" data-tab="download">Download App</div>
-        <div class="sidebar-divider"></div>
-        <div class="nav-item" data-tab="profile">My Profile</div>
-        <div class="nav-item" data-tab="settings">Settings</div>
-    </div>
-
-    <div id="main-view">
-        <div id="auth-box" class="hidden" style="max-width:850px;margin:40px auto;display:flex;gap:20px;">
-            <div class="card" style="flex:1;">
-                <div class="card-title">Zaloguj się do Blokverse</div>
-                <div style="margin-bottom:6px;">Nazwa użytkownika</div>
-                <input type="text" id="login-username" style="width:100%;margin-bottom:12px;">
-                <div style="margin-bottom:6px;">Hasło</div>
-                <input type="password" id="login-password" style="width:100%;margin-bottom:14px;">
-                <button class="btn btn-green" style="width:100%;" onclick="doLogin()">Zaloguj się</button>
-                <div id="login-err" style="color:#ff5252;margin-top:8px;"></div>
+            <div id="view-games" class="tab-content hidden" style="height:100%;">
+                <div id="games-list-panel" class="card">
+                    <div class="card-title">Wszystkie Opublikowane Gry (Multiplayer)</div>
+                    <div id="games-catalog">Ładowanie...</div>
+                </div>
+                <div id="active-game-box" class="hidden" style="height:100%;display:flex;flex-direction:column;">
+                    <div style="background:#181724;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d2b42;">
+                        <span id="playing-game-title" style="font-weight:bold;">Gra Multiplayer</span>
+                        <span style="color:#aaa;font-size:12px;">WSAD = Ruch | Spacja = Skok | PPM = Obrót kamery | LPM = Strzał RPG</span>
+                        <button class="btn btn-red" onclick="exitMultiplayerGame()">Opuść grę</button>
+                    </div>
+                    <div id="game-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 100px);"></div>
+                </div>
             </div>
-            <div class="card" style="flex:1;">
-                <div class="card-title">Utwórz nowe konto</div>
-                <div style="margin-bottom:6px;">Wybierz nick (3-20 znaków)</div>
-                <input type="text" id="reg-username" style="width:100%;margin-bottom:12px;">
-                <div style="margin-bottom:6px;">Hasło (min. 5 znaków)</div>
-                <input type="password" id="reg-password" style="width:100%;margin-bottom:14px;">
-                <button class="btn" style="width:100%;" onclick="doRegister()">Zarejestruj się</button>
-                <div id="reg-err" style="color:#ff5252;margin-top:8px;"></div>
-            </div>
-        </div>
 
-        <div id="logged-in-area" class="hidden" style="height:100%;">
-            <div id="view-home" class="tab-content">
-                <div style="display:flex;gap:16px;margin-bottom:20px;">
-                    <div class="hero-banner" style="flex:2;margin-bottom:0;">
-                        <div>
-                            <h1 style="font-size:26px;margin-bottom:6px;">Blokverse Platform</h1>
-                            <p style="color:#b8d8c0;margin-bottom:14px;">Graj w gry społeczności lub pobierz Blokverse Studio na komputer, aby tworzyć własne światy 3D.</p>
-                            <button class="btn btn-green" onclick="openTab('games')">Przeglądaj Gry</button>
-                            <button class="btn" onclick="openTab('download')">Pobierz Studio na PC</button>
+            <div id="view-market" class="tab-content hidden">
+                <div class="card">
+                    <div class="card-title">Katalog Przedmiotów Blokverse (Podgląd 3D i Data Powstania)</div>
+                    <div id="market-list">Ładowanie katalogu...</div>
+                </div>
+            </div>
+
+            <div id="view-avatar" class="tab-content hidden">
+                <div style="display:flex;gap:20px;align-items:flex-start;">
+                    <div class="card" style="width:300px;text-align:center;">
+                        <div class="card-title">Podgląd 3D Avatara</div>
+                        <div id="avatar-3d-preview" style="margin:0 auto 12px auto;border-radius:8px;overflow:hidden;"></div>
+                        <button class="btn btn-green" style="width:100%;" onclick="saveAvatarToDB()">Zapisz Wygląd</button>
+                    </div>
+                    <div style="flex:1;">
+                        <div class="card">
+                            <div class="card-title">Twoja Szafa (Twarze, Ubrania, Akcesoria)</div>
+                            <div id="wardrobe-items"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Kolory Części Ciała</div>
+                            <div style="display:flex;gap:18px;flex-wrap:wrap;">
+                                <label>Głowa: <input type="color" id="col-head" onchange="refreshAvatarPreview()"></label>
+                                <label>Tors: <input type="color" id="col-torso" onchange="refreshAvatarPreview()"></label>
+                                <label>Lewa ręka: <input type="color" id="col-larm" onchange="refreshAvatarPreview()"></label>
+                                <label>Prawa ręka: <input type="color" id="col-rarm" onchange="refreshAvatarPreview()"></label>
+                                <label>Lewa noga: <input type="color" id="col-lleg" onchange="refreshAvatarPreview()"></label>
+                                <label>Prawa noga: <input type="color" id="col-rleg" onchange="refreshAvatarPreview()"></label>
+                            </div>
                         </div>
                     </div>
-                    <div class="card" style="flex:1;margin-bottom:0;background:linear-gradient(135deg,#231f3a,#161524);border-color:#5e4b8b;">
-                        <div class="card-title">Catalog / Market</div>
-                        <p style="color:#bbb;margin-bottom:14px;">Odbierz nowe twarze, koszulki i nakrycia głowy z podglądem 3D.</p>
-                        <button class="btn" onclick="openTab('market')">Otwórz Katalog</button>
-                    </div>
                 </div>
+            </div>
 
-                <div style="display:flex;align-items:center;gap:18px;margin-bottom:22px;">
-                    <div id="home-avatar-mini" style="width:90px;height:110px;border-radius:10px;overflow:hidden;border:1px solid #2d2b42;background:#181724;"></div>
-                    <div>
-                        <h2 style="font-size:22px;margin-bottom:6px;">Hello, <span class="u-name"></span>!</h2>
-                        <div id="home-friends-strip" style="display:flex;gap:10px;align-items:center;color:#aaa;font-size:12px;"></div>
-                    </div>
-                </div>
-
+            <div id="view-friends" class="tab-content hidden">
                 <div class="card">
-                    <div class="card-title">Popularne Gry na Blokverse</div>
-                    <div id="home-games-preview">Ładowanie gier...</div>
+                    <div class="card-title">Szukaj Graczy (Kliknij profil, aby zobaczyć konto i przedmioty)</div>
+                    <div style="display:flex;gap:10px;margin-bottom:12px;">
+                        <input type="text" id="search-user-input" placeholder="Wpisz nazwę użytkownika..." style="width:280px;">
+                        <button class="btn btn-green" onclick="searchUsers()">Szukaj</button>
+                    </div>
+                    <div id="search-results"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Zaproszenia do Znajomych</div>
+                    <div id="friend-requests-list">Brak oczekujących zaproszeń.</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Twoi Znajomi</div>
+                    <div id="friends-list">Ładowanie...</div>
                 </div>
             </div>
             <div id="view-user-profile" class="tab-content hidden">
@@ -283,6 +263,13 @@
 let socket = null;
 let me = null;
 
+function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
 document.querySelectorAll('.nav-item').forEach(btn => {
     btn.addEventListener('click', () => openTab(btn.dataset.tab));
 });
@@ -321,8 +308,8 @@ function openTab(tab) {
 }
 
 function renderHomeMiniAvatar() {
-    const el = document.getElementById('home-avatar-mini');
-    if (!el || typeof THREE === 'undefined') return;
+    const wrap = document.getElementById('home-avatar-mini');
+    if (!wrap || typeof THREE === 'undefined') return;
     const sc = new THREE.Scene();
     sc.background = new THREE.Color(0x181724);
     const cam = new THREE.PerspectiveCamera(42, 90 / 110, 0.1, 50);
@@ -330,8 +317,8 @@ function renderHomeMiniAvatar() {
     cam.lookAt(0, 2.8, 0);
     const ren = new THREE.WebGLRenderer({ antialias: true });
     ren.setSize(90, 110);
-    el.innerHTML = '';
-    el.appendChild(ren.domElement);
+    wrap.innerHTML = '';
+    wrap.appendChild(ren.domElement);
     sc.add(new THREE.AmbientLight(0xffffff, 0.9));
     const mesh = buildBlockyCharacter(me?.avatar_data || currentAvatar);
     mesh.rotation.y = 0.35;
@@ -344,16 +331,19 @@ async function loadHomeFriendsStrip() {
     const data = await res.json();
     const strip = document.getElementById('home-friends-strip');
     if (!strip) return;
+    strip.innerHTML = '';
     if (!data.friends || !data.friends.length) {
-        strip.innerHTML = 'Brak znajomych. Kliknij zakładkę Friends, aby dodać graczy.';
+        strip.textContent = 'Brak znajomych. Kliknij Friends, aby dodać graczy.';
         return;
     }
-    strip.innerHTML = '<span>Friends (' + data.friends.length + '):</span> ' + data.friends.map(f =>
-        '<span onclick="openUserProfile(' + f.id + ')" style="cursor:pointer;background:#1b1a29;border:1px solid #2f2d47;padding:4px 10px;border-radius:14px;color:#fff;">' +
-        '<span class="status-dot ' + (f.online ? 'online' : 'offline') + '"></span>' + f.username + '</span>'
-    ).join('');
+    strip.appendChild(el('span', '', 'Friends (' + data.friends.length + '): '));
+    data.friends.forEach(f => {
+        const pill = el('span', '', f.username);
+        pill.style.cssText = 'cursor:pointer;background:#1b1a29;border:1px solid #2f2d47;padding:4px 10px;border-radius:14px;color:#fff;';
+        pill.onclick = () => openUserProfile(f.id);
+        strip.appendChild(pill);
+    });
 }
-
 async function openUserProfile(userId) {
     const res = await fetch('/api/users/' + userId + '/profile');
     const u = await res.json();
@@ -364,9 +354,7 @@ async function openUserProfile(userId) {
     document.getElementById('pub-prof-id').textContent = u.id;
     document.getElementById('pub-prof-date').textContent = new Date(u.created_at).toLocaleDateString();
     document.getElementById('pub-prof-blurb').textContent = u.blurb;
-    document.getElementById('pub-prof-status').innerHTML = u.online
-        ? '<span style="color:#00e676;">Online teraz</span>'
-        : '<span style="color:#8e8ca8;">Offline</span>';
+    document.getElementById('pub-prof-status').textContent = u.online ? 'Status: Online teraz' : 'Status: Offline';
 
     const addBtn = document.getElementById('pub-prof-add-btn');
     if (u.id === me.id) addBtn.classList.add('hidden');
@@ -399,17 +387,21 @@ async function openUserProfile(userId) {
     }
 
     const itemsBox = document.getElementById('pub-prof-items');
+    itemsBox.innerHTML = '';
     if (!u.items || !u.items.length) {
-        itemsBox.innerHTML = '<div style="color:#8e8ca8;">Ten gracz nie ma jeszcze żadnych przedmiotów.</div>';
+        itemsBox.textContent = 'Ten gracz nie ma jeszcze żadnych przedmiotów.';
     } else {
-        itemsBox.innerHTML = '<div class="grid-cards">' + u.items.map(it =>
-            '<div class="item-tile" style="text-align:center;">' +
-            '<div style="font-weight:bold;margin-bottom:4px;">' + it.name + '</div>' +
-            '<div style="color:#00e676;font-size:11px;">Data powstania: ' + it.created + '</div>' +
-            '<div style="color:#aaa;font-size:11px;margin-top:4px;">' + it.desc + '</div></div>'
-        ).join('') + '</div>';
+        const grid = el('div', 'grid-cards');
+        u.items.forEach(it => {
+            const tile = el('div', 'item-tile');
+            tile.appendChild(el('div', '', it.name));
+            tile.appendChild(el('small', '', 'Powstało: ' + it.created + ' | ' + it.desc));
+            grid.appendChild(tile);
+        });
+        itemsBox.appendChild(grid);
     }
 }
+
 async function initSession() {
     try {
         const res = await fetch('/api/me');
@@ -418,7 +410,14 @@ async function initSession() {
 
         if (data.loggedIn) {
             me = data.user;
-            bar.innerHTML = '<span style="cursor:pointer;" onclick="openUserProfile(' + me.id + ')">' + me.username + '</span> <button class="btn" style="padding:5px 10px;" onclick="doLogout()">Wyloguj</button>';
+            bar.innerHTML = '';
+            const nameLink = el('span', '', me.username);
+            nameLink.style.cursor = 'pointer';
+            nameLink.onclick = () => openUserProfile(me.id);
+            const outBtn = el('button', 'btn', 'Wyloguj');
+            outBtn.onclick = doLogout;
+            bar.append(nameLink, outBtn);
+
             document.getElementById('auth-box').classList.add('hidden');
             document.getElementById('logged-in-area').classList.remove('hidden');
 
@@ -467,7 +466,6 @@ async function initSession() {
         document.getElementById('account-bar').textContent = 'Błąd połączenia';
     }
 }
-
 function addRemotePlayer(p) {
     if (remotePlayers.has(p.id)) scene.remove(remotePlayers.get(p.id));
     const mesh = buildBlockyCharacter(p.avatar || currentAvatar);
@@ -481,19 +479,28 @@ async function loadGamesCatalog(targetId = 'games-catalog') {
     const games = await res.json();
     const box = document.getElementById(targetId);
     if (!box) return;
+    box.innerHTML = '';
     if (!games.length) {
-        box.innerHTML = '<div style="color:#8e8ca8;">Brak opublikowanych gier. Pobierz Blokverse Studio i opublikuj pierwszą grę!</div>';
+        box.textContent = 'Brak opublikowanych gier. Pobierz Blokverse Studio i opublikuj pierwszą grę!';
         return;
     }
-    box.innerHTML = '<div class="grid-cards">' + games.map(g =>
-        '<div class="game-tile">' +
-        '<div style="height:110px;background:linear-gradient(135deg,#2e7d32,#1b5e20);border-radius:6px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;">' + g.title + '</div>' +
-        '<div style="font-weight:bold;font-size:14px;margin-bottom:4px;">' + g.title + '</div>' +
-        '<div style="color:#8e8ca8;font-size:11px;margin-bottom:10px;">Autor: ' + g.creator_name + ' | Online: <b style="color:#00e676;">' + g.playersOnline + '</b></div>' +
-        '<button class="btn btn-green" style="width:100%;margin-bottom:6px;" onclick="joinMultiplayerGame(' + g.id + ')">Graj teraz</button>' +
-        '<a href="/download/client?gameId=' + g.id + '" class="btn" style="width:100%;text-align:center;">Otwórz w Aplikacji</a>' +
-        '</div>'
-    ).join('') + '</div>';
+    const grid = el('div', 'grid-cards');
+    games.forEach(g => {
+        const tile = el('div', 'game-tile');
+        const thumb = el('div', '', g.title);
+        thumb.style.cssText = 'height:100px;background:#2e7d32;border-radius:6px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;font-weight:bold;';
+        const meta = el('div', '', 'Autor: ' + g.creator_name + ' | Online: ' + g.playersOnline);
+        meta.style.cssText = 'color:#8e8ca8;font-size:11px;margin-bottom:8px;';
+        const playBtn = el('button', 'btn btn-green', 'Graj teraz');
+        playBtn.style.cssText = 'width:100%;margin-bottom:6px;';
+        playBtn.onclick = () => joinMultiplayerGame(g.id);
+        const appLink = el('a', 'btn', 'Otwórz w Aplikacji');
+        appLink.href = '/download/client?gameId=' + g.id;
+        appLink.style.cssText = 'width:100%;text-align:center;';
+        tile.append(thumb, meta, playBtn, appLink);
+        grid.appendChild(tile);
+    });
+    box.appendChild(grid);
 }
 
 async function joinMultiplayerGame(gameId) {
@@ -551,9 +558,9 @@ async function changePass() {
     const newPassword = document.getElementById('new-pass').value;
     const res = await fetch('/api/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oldPassword, newPassword }) });
     const data = await res.json();
-    const el = document.getElementById('pass-status');
-    el.style.color = data.error ? '#ff5252' : '#00e676';
-    el.textContent = data.error || data.message;
+    const elStatus = document.getElementById('pass-status');
+    elStatus.style.color = data.error ? '#ff5252' : '#00e676';
+    elStatus.textContent = data.error || data.message;
 }
 
 async function searchUsers() {
@@ -561,11 +568,21 @@ async function searchUsers() {
     const res = await fetch('/api/users/search?q=' + encodeURIComponent(q));
     const users = await res.json();
     const box = document.getElementById('search-results');
-    box.innerHTML = !users.length ? '<div style="color:#8e8ca8;">Nie znaleziono graczy.</div>' : users.map(u =>
-        '<div class="user-row"><div><span class="status-dot ' + (u.online ? 'online' : 'offline') + '"></span><b>' + u.username + '</b></div>' +
-        '<div><button class="btn" onclick="openUserProfile(' + u.id + ')">Zobacz Profil</button> ' +
-        '<button class="btn btn-green" onclick="sendFriendReq(' + u.id + ')">Dodaj</button></div></div>'
-    ).join('');
+    box.innerHTML = '';
+    if (!users.length) { box.textContent = 'Nie znaleziono graczy.'; return; }
+    users.forEach(u => {
+        const row = el('div', 'user-row');
+        const left = el('span', '', u.username + (u.online ? ' (Online)' : ' (Offline)'));
+        const btns = el('div');
+        const profBtn = el('button', 'btn', 'Zobacz Profil');
+        profBtn.onclick = () => openUserProfile(u.id);
+        const addBtn = el('button', 'btn btn-green', 'Dodaj');
+        addBtn.style.marginLeft = '6px';
+        addBtn.onclick = () => sendFriendReq(u.id);
+        btns.append(profBtn, addBtn);
+        row.append(left, btns);
+        box.appendChild(row);
+    });
 }
 
 async function sendFriendReq(targetId) {
@@ -577,15 +594,29 @@ async function sendFriendReq(targetId) {
 async function loadFriends() {
     const res = await fetch('/api/friends');
     const data = await res.json();
-    document.getElementById('friend-requests-list').innerHTML = !data.requests.length ? '<div style="color:#8e8ca8;">Brak zaproszeń.</div>' : data.requests.map(r =>
-        '<div class="user-row"><div><b>' + r.username + '</b> wysłał zaproszenie</div><div>' +
-        '<button class="btn btn-green" onclick="respondReq(' + r.request_id + ', \'accept\')">Akceptuj</button> ' +
-        '<button class="btn btn-red" onclick="respondReq(' + r.request_id + ', \'decline\')">Odrzuć</button></div></div>'
-    ).join('');
-    document.getElementById('friends-list').innerHTML = !data.friends.length ? '<div style="color:#8e8ca8;">Brak znajomych.</div>' : data.friends.map(f =>
-        '<div class="user-row"><div><span class="status-dot ' + (f.online ? 'online' : 'offline') + '"></span><b>' + f.username + '</b> (' + (f.online ? 'Online' : 'Offline') + ')</div>' +
-        '<button class="btn" onclick="openUserProfile(' + f.id + ')">Profil gracza</button></div>'
-    ).join('');
+    const reqBox = document.getElementById('friend-requests-list');
+    reqBox.innerHTML = '';
+    if (!data.requests.length) reqBox.textContent = 'Brak zaproszeń.';
+    data.requests.forEach(r => {
+        const row = el('div', 'user-row');
+        row.appendChild(el('span', '', r.username + ' wysłał zaproszenie'));
+        const okBtn = el('button', 'btn btn-green', 'Akceptuj');
+        okBtn.onclick = () => respondReq(r.request_id, 'accept');
+        row.appendChild(okBtn);
+        reqBox.appendChild(row);
+    });
+
+    const frBox = document.getElementById('friends-list');
+    frBox.innerHTML = '';
+    if (!data.friends.length) frBox.textContent = 'Brak znajomych.';
+    data.friends.forEach(f => {
+        const row = el('div', 'user-row');
+        row.appendChild(el('span', '', f.username + (f.online ? ' (Online)' : ' (Offline)')));
+        const profBtn = el('button', 'btn', 'Profil gracza');
+        profBtn.onclick = () => openUserProfile(f.id);
+        row.appendChild(profBtn);
+        frBox.appendChild(row);
+    });
 }
 
 async function respondReq(requestId, action) {
