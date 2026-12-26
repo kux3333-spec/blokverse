@@ -5,6 +5,8 @@
     <title>BLOKVERSE - Klasyczna Platforma 3D (2009)</title>
     <link rel="stylesheet" href="style.css">
     <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cloudflare.com"></script>
+    <script src="https://jsdelivr.net"></script>
 </head>
 <body>
 <div id="page">
@@ -16,6 +18,7 @@
     <div id="nav">
         <div class="nav-item active" data-tab="home">Home</div>
         <div class="nav-item" data-tab="games">Games</div>
+        <div class="nav-item" data-tab="market">Market</div>
         <div class="nav-item" data-tab="avatar">Avatar</div>
         <div class="nav-item" data-tab="friends">Friends</div>
         <div class="nav-item" data-tab="studio">Studio</div>
@@ -52,25 +55,61 @@
         <div id="logged-in-area" class="hidden">
             <div id="view-home" class="tab-content">
                 <div class="panel">
-                    <div class="panel-title">Witaj, <span class="u-name"></span>!</div>
+                    <div class="panel-title">Witaj ponownie, <span class="u-name"></span>!</div>
                     <div class="panel-body">
-                        <p>Twoje konto jest zapisane w bazie PostgreSQL. Sesja jest aktywna.</p>
-                        <button class="btn btn-green" onclick="openTab('friends')">Znajdź prawdziwych graczy</button>
+                        <p>Wybierz, co chcesz teraz zrobić na platformie:</p>
+                        <button class="btn btn-green" onclick="openTab('games')">▶ Graj z innymi graczami</button>
+                        <button class="btn" onclick="openTab('studio')">🧱 Otwórz Studio 3D i twórz gry</button>
+                        <button class="btn" onclick="openTab('market')">🛒 Odwiedź Rynek (Twarze, Koszulki, Czapki)</button>
                     </div>
                 </div>
             </div>
 
             <div id="view-games" class="tab-content hidden">
                 <div class="panel">
-                    <div class="panel-title">Gry i Serwery Multiplayer</div>
-                    <div class="panel-body">Gotowe do podpięcia silnika 3D i publikacji gier w kolejnych etapach.</div>
+                    <div class="panel-title">Publiczne Gry Graczy (Multiplayer na żywo)</div>
+                    <div class="panel-body" id="games-catalog">Ładowanie listy gier...</div>
+                </div>
+                <div id="active-game-box" class="panel hidden">
+                    <div class="panel-title" style="display:flex;justify-content:space-between;">
+                        <span id="playing-game-title">Gra Multiplayer</span>
+                        <button class="btn btn-red" onclick="exitMultiplayerGame()">Opuść grę</button>
+                    </div>
+                    <div class="panel-body">
+                        <div style="margin-bottom:6px;">Sterowanie: <b>W, A, S, D</b> = ruch | <b>Spacja</b> = skok | <b>PPM + mysz</b> = obrót kamery | <b>LPM</b> = strzał RPG</div>
+                        <div id="game-canvas-wrap"></div>
+                    </div>
                 </div>
             </div>
 
-            <div id="view-avatar" class="tab-content hidden">
+            <div id="view-market" class="tab-content hidden">
                 <div class="panel">
-                    <div class="panel-title">Edytor Avatara 3D</div>
-                    <div class="panel-body">W Etapie 2 podłączymy tu renderowanie 3D postaci z zapisem do bazy danych.</div>
+                    <div class="panel-title">Klasyczny Rynek Przedmiotów (2008–2009)</div>
+                    <div class="panel-body" id="market-list">Ładowanie katalogu...</div>
+                </div>
+            </div>
+            <div id="view-avatar" class="tab-content hidden">
+                <div style="display:flex; gap:15px;">
+                    <div class="panel" style="width:290px;">
+                        <div class="panel-title">Podgląd 3D Postaci</div>
+                        <div class="panel-body" style="text-align:center;">
+                            <div id="avatar-3d-preview"></div><br>
+                            <button class="btn btn-green" onclick="saveAvatarToDB()">Zapisz wygląd w bazie</button>
+                        </div>
+                    </div>
+                    <div class="panel" style="flex:1;">
+                        <div class="panel-title">Kolory Części Ciała</div>
+                        <div class="panel-body">
+                            Głowa: <input type="color" id="col-head" onchange="refreshAvatarPreview()">
+                            Tors: <input type="color" id="col-torso" onchange="refreshAvatarPreview()"><br><br>
+                            Lewa ręka: <input type="color" id="col-larm" onchange="refreshAvatarPreview()">
+                            Prawa ręka: <input type="color" id="col-rarm" onchange="refreshAvatarPreview()"><br><br>
+                            Lewa noga: <input type="color" id="col-lleg" onchange="refreshAvatarPreview()">
+                            Prawa noga: <input type="color" id="col-rleg" onchange="refreshAvatarPreview()">
+                        </div>
+                        <div class="panel-title">Twoja Szafa (Twarze, Koszulki, Czapki)</div>
+                        <div class="panel-body" id="wardrobe-items"></div>
+                    </div>
                 </div>
             </div>
 
@@ -83,28 +122,60 @@
                         <div id="search-results" style="margin-top:10px;"></div>
                     </div>
                 </div>
-
                 <div class="panel">
                     <div class="panel-title">Otrzymane zaproszenia do znajomych</div>
-                    <div class="panel-body" id="friend-requests-list">Brak nowych zaproszeń.</div>
+                    <div class="panel-body" id="friend-requests-list">Brak zaproszeń.</div>
                 </div>
-
                 <div class="panel">
-                    <div class="panel-title">Twoi Znajomi (Status na żywo)</div>
-                    <div class="panel-body" id="friends-list">Ładowanie znajomych...</div>
+                    <div class="panel-title">Twoi Znajomi</div>
+                    <div class="panel-body" id="friends-list">Ładowanie...</div>
                 </div>
             </div>
 
             <div id="view-studio" class="tab-content hidden">
                 <div class="panel">
-                    <div class="panel-title">BlokVerse Studio 3D</div>
-                    <div class="panel-body">W Etapach 3–6 uruchomimy tu prawdziwy edytor 3D (Three.js + Studs + Lua + Fizyka RPG).</div>
+                    <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>BLOKVERSE STUDIO 3D — Edytor Gier i Skryptów Lua</span>
+                        <button class="btn btn-green" onclick="downloadStudioDesktopFile()">⬇ Pobierz Studio na Komputer (.html)</button>
+                    </div>
+                    <div class="panel-body">
+                        <div style="margin-bottom:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            <button class="btn" onclick="addPart({shape:'Block'})">+ Klocek (Studs)</button>
+                            <button class="btn" onclick="addPart({shape:'Cylinder'})">+ Cylinder</button>
+                            <button class="btn" onclick="addPart({shape:'Sphere'})">+ Kula</button>
+                            <button class="btn" onclick="addPart({shape:'Wedge'})">+ Klin (Wedge)</button>
+                            <button class="btn" onclick="undoStudio()">↩ Cofnij</button>
+                            <button class="btn btn-green" onclick="enterPlayMode(false)">▶ TESTUJ GRĘ (RPG)</button>
+                            <button class="btn btn-red" onclick="stopPlayMode()">⏹ STOP</button>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <div id="studio-canvas-wrap" style="border:1px solid #666;"></div>
+                            <div style="flex:1; font-size:11px;">
+                                <div class="panel"><div class="panel-title">Eksplorator</div><div class="panel-body" id="explorer-list" style="max-height:130px;overflow-y:auto;"></div></div>
+                                <div class="panel"><div class="panel-title">Właściwości</div><div class="panel-body" id="inspector-fields"></div></div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px; margin-top:10px;">
+                            <div style="flex:1;">
+                                <b>Edytor Skryptów Lua:</b> (Dostępne funkcje: print(), setColor("Nazwa", "#ff0000"), movePart("Nazwa", x, y, z), explode(x, y, z))
+                                <textarea id="lua-editor" style="width:100%;height:100px;font-family:monospace;background:#1e1e1e;color:#d4d4d4;padding:6px;">print("Witaj w Lua 2009!")
+setColor("Cegla_0_0", "#0066ff")</textarea><br>
+                                <button class="btn" onclick="runLuaScript()">▶ Uruchom skrypt Lua</button>
+                            </div>
+                            <div style="flex:1;">
+                                <b>Konsola Lua i Publikacja:</b>
+                                <div id="lua-console" style="height:75px;background:#111;color:#0f0;font-family:monospace;padding:6px;overflow-y:auto;margin-bottom:6px;">Gotowy...</div>
+                                <input type="text" id="studio-game-title" placeholder="Wpisz nazwę swojej gry..." style="width:180px;">
+                                <button class="btn btn-green" onclick="publishGameToServer()">Opublikuj Grę</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <div id="view-profile" class="tab-content hidden">
                 <div class="panel">
-                    <div class="panel-title">Profil: <span class="u-name"></span></div>
+                    <div class="panel-title">Profil gracza: <span class="u-name"></span></div>
                     <div class="panel-body">
                         <p><b>ID w bazie:</b> #<span id="u-id"></span></p>
                         <p><b>Data rejestracji:</b> <span id="u-date"></span></p>
@@ -129,6 +200,8 @@
         </div>
     </div>
 </div>
+<script src="avatar.js"></script>
+<script src="studio.js"></script>
 <script>
 let socket = null;
 let me = null;
@@ -139,10 +212,16 @@ document.querySelectorAll('.nav-item').forEach(btn => {
 
 function openTab(tab) {
     if (!me) return;
+    stopPlayMode();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-content').forEach(v => v.classList.add('hidden'));
     document.getElementById('view-' + tab).classList.remove('hidden');
+
     if (tab === 'friends') loadFriends();
+    if (tab === 'avatar') initAvatarEditor();
+    if (tab === 'market') loadMarket();
+    if (tab === 'studio') initEngine3D('studio-canvas-wrap');
+    if (tab === 'games') loadGamesCatalog();
 }
 
 async function initSession() {
@@ -166,6 +245,21 @@ async function initSession() {
             socket.on('presence_update', () => {
                 if (!document.getElementById('view-friends').classList.contains('hidden')) loadFriends();
             });
+            socket.on('room_players', (list) => {
+                list.forEach(p => { if (p.id !== socket.id) addRemotePlayer(p); });
+            });
+            socket.on('player_joined', (p) => { if (p.id !== socket.id) addRemotePlayer(p); });
+            socket.on('player_moved', (d) => {
+                const m = remotePlayers.get(d.id);
+                if (m) { m.position.set(d.x, d.y, d.z); m.rotation.y = d.rotY; }
+            });
+            socket.on('player_left', (id) => {
+                const m = remotePlayers.get(id);
+                if (m) { scene.remove(m); remotePlayers.delete(id); }
+            });
+            socket.on('remote_rpg', (d) => {
+                if (isPlayMode) spawnRocketMesh(new THREE.Vector3(d.start.x, d.start.y, d.start.z), new THREE.Vector3(d.dir.x, d.dir.y, d.dir.z));
+            });
         }
     } else {
         me = null;
@@ -175,30 +269,66 @@ async function initSession() {
     }
 }
 
+function addRemotePlayer(p) {
+    if (remotePlayers.has(p.id)) scene.remove(remotePlayers.get(p.id));
+    const mesh = buildBlockyCharacter(p.avatar || currentAvatar);
+    mesh.position.set(p.x, p.y, p.z);
+    scene.add(mesh);
+    remotePlayers.set(p.id, mesh);
+}
+
+async function loadGamesCatalog() {
+    document.getElementById('active-game-box').classList.add('hidden');
+    const res = await fetch('/api/games');
+    const games = await res.json();
+    const box = document.getElementById('games-catalog');
+    if (!games.length) {
+        box.innerHTML = 'Brak opublikowanych gier. Wejdź do zakładki <b>Studio</b> i opublikuj pierwszą grę!';
+        return;
+    }
+    box.innerHTML = games.map(g => `
+        <div class="user-row">
+            <div><b>${g.title}</b> <small>(Autor: ${g.creator_name} | Graczy online: <b>${g.playersOnline}</b>)</small></div>
+            <button class="btn btn-green" onclick="joinMultiplayerGame(${g.id})">▶ DOŁĄCZ DO GRY</button>
+        </div>
+    `).join('');
+}
+
+async function joinMultiplayerGame(gameId) {
+    const res = await fetch('/api/games/' + gameId);
+    const game = await res.json();
+    if (game.error) return alert(game.error);
+
+    currentGameId = game.id;
+    document.getElementById('active-game-box').classList.remove('hidden');
+    document.getElementById('playing-game-title').textContent = 'Grasz w: ' + game.title + ' (Autor: ' + game.creator_name + ')';
+    initEngine3D('game-canvas-wrap');
+    loadSceneFromData(game.scene_data);
+    enterPlayMode(true);
+    runLuaScript();
+    socket.emit('join_game', { gameId: game.id });
+}
+
+function exitMultiplayerGame() {
+    stopPlayMode();
+    currentGameId = null;
+    loadGamesCatalog();
+}
+
 async function doRegister() {
     const username = document.getElementById('reg-username').value;
     const password = document.getElementById('reg-password').value;
-    const res = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-    });
+    const res = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
     const data = await res.json();
-    if (data.error) document.getElementById('reg-err').textContent = data.error;
-    else initSession();
+    if (data.error) document.getElementById('reg-err').textContent = data.error; else initSession();
 }
 
 async function doLogin() {
     const username = document.getElementById('login-username').value;
     const password = document.getElementById('login-password').value;
-    const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-    });
+    const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
     const data = await res.json();
-    if (data.error) document.getElementById('login-err').textContent = data.error;
-    else initSession();
+    if (data.error) document.getElementById('login-err').textContent = data.error; else initSession();
 }
 
 async function doLogout() {
@@ -210,11 +340,7 @@ async function doLogout() {
 async function changePass() {
     const oldPassword = document.getElementById('old-pass').value;
     const newPassword = document.getElementById('new-pass').value;
-    const res = await fetch('/api/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ oldPassword, newPassword })
-    });
+    const res = await fetch('/api/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oldPassword, newPassword }) });
     const data = await res.json();
     const el = document.getElementById('pass-status');
     el.style.color = data.error ? '#c00' : '#080';
@@ -226,49 +352,32 @@ async function searchUsers() {
     const res = await fetch('/api/users/search?q=' + encodeURIComponent(q));
     const users = await res.json();
     const box = document.getElementById('search-results');
-    if (users.length === 0) {
-        box.innerHTML = 'Nie znaleziono graczy.';
-        return;
-    }
-    box.innerHTML = users.map(u => 
-        '<div class="user-row"><div><span class="status-dot ' + (u.online ? 'online' : 'offline') + '"></span><b>' + u.username + '</b></div>' +
-        '<button class="btn btn-green" onclick="sendFriendReq(' + u.id + ')">Wyślij zaproszenie</button></div>'
-    ).join('');
+    box.innerHTML = !users.length ? 'Nie znaleziono graczy.' : users.map(u => `
+        <div class="user-row">
+            <div><span class="status-dot ${u.online ? 'online' : 'offline'}"></span><b>${u.username}</b></div>
+            <button class="btn btn-green" onclick="sendFriendReq(${u.id})">Wyślij zaproszenie</button>
+        </div>`).join('');
 }
 
 async function sendFriendReq(targetId) {
-    const res = await fetch('/api/friends/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetId })
-    });
+    const res = await fetch('/api/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetId }) });
     const data = await res.json();
-    alert(data.error ? data.error : 'Zaproszenie wysłane!');
+    alert(data.error || 'Zaproszenie wysłane!');
 }
 
 async function loadFriends() {
     const res = await fetch('/api/friends');
     const data = await res.json();
-
-    const reqBox = document.getElementById('friend-requests-list');
-    reqBox.innerHTML = data.requests.length === 0 ? 'Brak oczekujących zaproszeń.' : data.requests.map(r => 
-        '<div class="user-row"><div><b>' + r.username + '</b> chce dodać Cię do znajomych</div><div>' +
-        '<button class="btn btn-green" onclick="respondReq(' + r.request_id + ', \'accept\')">Akceptuj</button> ' +
-        '<button class="btn btn-red" onclick="respondReq(' + r.request_id + ', \'decline\')">Odrzuć</button></div></div>'
-    ).join('');
-
-    const frBox = document.getElementById('friends-list');
-    frBox.innerHTML = data.friends.length === 0 ? 'Nie masz jeszcze znajomych.' : data.friends.map(f => 
-        '<div class="user-row"><div><span class="status-dot ' + (f.online ? 'online' : 'offline') + '"></span><b>' + f.username + '</b> (' + (f.online ? 'Online' : 'Offline') + ')</div></div>'
-    ).join('');
+    document.getElementById('friend-requests-list').innerHTML = !data.requests.length ? 'Brak zaproszeń.' : data.requests.map(r => `
+        <div class="user-row"><div><b>${r.username}</b> chce Cię dodać</div><div>
+        <button class="btn btn-green" onclick="respondReq(${r.request_id}, 'accept')">Akceptuj</button>
+        <button class="btn btn-red" onclick="respondReq(${r.request_id}, 'decline')">Odrzuć</button></div></div>`).join('');
+    document.getElementById('friends-list').innerHTML = !data.friends.length ? 'Brak znajomych.' : data.friends.map(f => `
+        <div class="user-row"><div><span class="status-dot ${f.online ? 'online' : 'offline'}"></span><b>${f.username}</b> (${f.online ? 'Online' : 'Offline'})</div></div>`).join('');
 }
 
 async function respondReq(requestId, action) {
-    await fetch('/api/friends/respond', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestId, action })
-    });
+    await fetch('/api/friends/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestId, action }) });
     loadFriends();
 }
 
