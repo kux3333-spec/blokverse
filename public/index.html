@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>BLOKVERSE - Platforma Gier 3D</title>
+    <title>BLOKVERSE</title>
     <link rel="stylesheet" href="style.css">
     <script src="/socket.io/socket.io.js"></script>
     <script src="/libs/three/build/three.min.js"></script>
@@ -12,8 +12,8 @@
 
 <div id="topbar">
     <div style="display:flex;align-items:center;gap:24px;">
-        <div class="bv-logo">BLOKVERSE</div>
-        <input type="text" id="search-bar-top" placeholder="Szukaj gier lub graczy..." onkeyup="if(event.key==='Enter') quickSearchTop()">
+        <div class="bv-logo" style="cursor:pointer;" onclick="openTab('home')">BLOKVERSE</div>
+        <input type="text" id="search-bar-top" placeholder="Szukaj graczy po nicku..." onkeyup="if(event.key==='Enter') quickSearchTop()">
     </div>
     <div id="account-bar">Sprawdzanie sesji...</div>
 </div>
@@ -26,10 +26,9 @@
         <div class="nav-item" data-tab="avatar">Avatar</div>
         <div class="nav-item" data-tab="friends">Friends</div>
         <div class="sidebar-divider"></div>
-        <div class="nav-item" data-tab="studio">Studio</div>
         <div class="nav-item" data-tab="download">Download App</div>
         <div class="sidebar-divider"></div>
-        <div class="nav-item" data-tab="profile">Profile</div>
+        <div class="nav-item" data-tab="profile">My Profile</div>
         <div class="nav-item" data-tab="settings">Settings</div>
     </div>
 
@@ -57,142 +56,198 @@
 
         <div id="logged-in-area" class="hidden" style="height:100%;">
             <div id="view-home" class="tab-content">
-                <div class="hero-banner">
-                    <div>
-                        <h1 style="font-size:24px;margin-bottom:6px;">Hello, <span class="u-name"></span>!</h1>
-                        <p style="color:#b8d8c0;">Twórz własne gry 3D w Studio, programuj w Lua i graj ze znajomymi na żywo.</p>
+                <div style="display:flex;gap:16px;margin-bottom:20px;">
+                    <div class="hero-banner" style="flex:2;margin-bottom:0;">
+                        <div>
+                            <h1 style="font-size:26px;margin-bottom:6px;">Blokverse Platform</h1>
+                            <p style="color:#b8d8c0;margin-bottom:14px;">Graj w gry społeczności lub pobierz Blokverse Studio na komputer, aby tworzyć własne światy 3D.</p>
+                            <button class="btn btn-green" onclick="openTab('games')">Przeglądaj Gry</button>
+                            <button class="btn" onclick="openTab('download')">Pobierz Studio na PC</button>
+                        </div>
                     </div>
-                    <div style="display:flex;gap:10px;">
-                        <button class="btn btn-green" onclick="openTab('games')">Przeglądaj Gry</button>
-                        <button class="btn" onclick="openTab('studio')">Otwórz Studio</button>
+                    <div class="card" style="flex:1;margin-bottom:0;background:linear-gradient(135deg,#231f3a,#161524);border-color:#5e4b8b;">
+                        <div class="card-title">Catalog / Market</div>
+                        <p style="color:#bbb;margin-bottom:14px;">Odbierz nowe twarze, koszulki i nakrycia głowy z podglądem 3D.</p>
+                        <button class="btn" onclick="openTab('market')">Otwórz Katalog</button>
                     </div>
                 </div>
+
+                <div style="display:flex;align-items:center;gap:18px;margin-bottom:22px;">
+                    <div id="home-avatar-mini" style="width:90px;height:110px;border-radius:10px;overflow:hidden;border:1px solid #2d2b42;background:#181724;"></div>
+                    <div>
+                        <h2 style="font-size:22px;margin-bottom:6px;">Hello, <span class="u-name"></span>!</h2>
+                        <div id="home-friends-strip" style="display:flex;gap:10px;align-items:center;color:#aaa;font-size:12px;"></div>
+                    </div>
+                </div>
+
                 <div class="card">
                     <div class="card-title">Popularne Gry na Blokverse</div>
                     <div id="home-games-preview">Ładowanie gier...</div>
                 </div>
             </div>
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>BLOKVERSE</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/libs/three/build/three.min.js"></script>
+    <script src="/libs/fengari-web/dist/fengari-web.js"></script>
+</head>
+<body>
 
-            <div id="view-games" class="tab-content hidden" style="height:100%;">
-                <div id="games-list-panel" class="card">
-                    <div class="card-title">Wszystkie Opublikowane Gry (Multiplayer)</div>
-                    <div id="games-catalog">Ładowanie...</div>
-                </div>
-                <div id="active-game-box" class="hidden" style="height:100%;display:flex;flex-direction:column;">
-                    <div style="background:#181724;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d2b42;">
-                        <span id="playing-game-title" style="font-weight:bold;">Gra Multiplayer</span>
-                        <span style="color:#aaa;font-size:12px;">WSAD = Ruch | Spacja = Skok | PPM = Obrót kamery | LPM = Strzał RPG</span>
-                        <button class="btn btn-red" onclick="exitMultiplayerGame()">Opuść grę</button>
+<div id="topbar">
+    <div style="display:flex;align-items:center;gap:24px;">
+        <div class="bv-logo" style="cursor:pointer;" onclick="openTab('home')">BLOKVERSE</div>
+        <input type="text" id="search-bar-top" placeholder="Szukaj graczy po nicku..." onkeyup="if(event.key==='Enter') quickSearchTop()">
+    </div>
+    <div id="account-bar">Sprawdzanie sesji...</div>
+</div>
+
+<div id="layout">
+    <div id="sidebar">
+        <div class="nav-item active" data-tab="home">Home</div>
+        <div class="nav-item" data-tab="games">Games</div>
+        <div class="nav-item" data-tab="market">Catalog / Market</div>
+        <div class="nav-item" data-tab="avatar">Avatar</div>
+        <div class="nav-item" data-tab="friends">Friends</div>
+        <div class="sidebar-divider"></div>
+        <div class="nav-item" data-tab="download">Download App</div>
+        <div class="sidebar-divider"></div>
+        <div class="nav-item" data-tab="profile">My Profile</div>
+        <div class="nav-item" data-tab="settings">Settings</div>
+    </div>
+
+    <div id="main-view">
+        <div id="auth-box" class="hidden" style="max-width:850px;margin:40px auto;display:flex;gap:20px;">
+            <div class="card" style="flex:1;">
+                <div class="card-title">Zaloguj się do Blokverse</div>
+                <div style="margin-bottom:6px;">Nazwa użytkownika</div>
+                <input type="text" id="login-username" style="width:100%;margin-bottom:12px;">
+                <div style="margin-bottom:6px;">Hasło</div>
+                <input type="password" id="login-password" style="width:100%;margin-bottom:14px;">
+                <button class="btn btn-green" style="width:100%;" onclick="doLogin()">Zaloguj się</button>
+                <div id="login-err" style="color:#ff5252;margin-top:8px;"></div>
+            </div>
+            <div class="card" style="flex:1;">
+                <div class="card-title">Utwórz nowe konto</div>
+                <div style="margin-bottom:6px;">Wybierz nick (3-20 znaków)</div>
+                <input type="text" id="reg-username" style="width:100%;margin-bottom:12px;">
+                <div style="margin-bottom:6px;">Hasło (min. 5 znaków)</div>
+                <input type="password" id="reg-password" style="width:100%;margin-bottom:14px;">
+                <button class="btn" style="width:100%;" onclick="doRegister()">Zarejestruj się</button>
+                <div id="reg-err" style="color:#ff5252;margin-top:8px;"></div>
+            </div>
+        </div>
+
+        <div id="logged-in-area" class="hidden" style="height:100%;">
+            <div id="view-home" class="tab-content">
+                <div style="display:flex;gap:16px;margin-bottom:20px;">
+                    <div class="hero-banner" style="flex:2;margin-bottom:0;">
+                        <div>
+                            <h1 style="font-size:26px;margin-bottom:6px;">Blokverse Platform</h1>
+                            <p style="color:#b8d8c0;margin-bottom:14px;">Graj w gry społeczności lub pobierz Blokverse Studio na komputer, aby tworzyć własne światy 3D.</p>
+                            <button class="btn btn-green" onclick="openTab('games')">Przeglądaj Gry</button>
+                            <button class="btn" onclick="openTab('download')">Pobierz Studio na PC</button>
+                        </div>
                     </div>
-                    <div id="game-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 100px);"></div>
+                    <div class="card" style="flex:1;margin-bottom:0;background:linear-gradient(135deg,#231f3a,#161524);border-color:#5e4b8b;">
+                        <div class="card-title">Catalog / Market</div>
+                        <p style="color:#bbb;margin-bottom:14px;">Odbierz nowe twarze, koszulki i nakrycia głowy z podglądem 3D.</p>
+                        <button class="btn" onclick="openTab('market')">Otwórz Katalog</button>
+                    </div>
                 </div>
-            </div>
-            <div id="view-market" class="tab-content hidden">
-                <div class="card">
-                    <div class="card-title">Katalog Przedmiotów Blokverse (Podgląd 3D i Data Powstania)</div>
-                    <div id="market-list">Ładowanie katalogu...</div>
-                </div>
-            </div>
 
-            <div id="view-avatar" class="tab-content hidden">
+                <div style="display:flex;align-items:center;gap:18px;margin-bottom:22px;">
+                    <div id="home-avatar-mini" style="width:90px;height:110px;border-radius:10px;overflow:hidden;border:1px solid #2d2b42;background:#181724;"></div>
+                    <div>
+                        <h2 style="font-size:22px;margin-bottom:6px;">Hello, <span class="u-name"></span>!</h2>
+                        <div id="home-friends-strip" style="display:flex;gap:10px;align-items:center;color:#aaa;font-size:12px;"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Popularne Gry na Blokverse</div>
+                    <div id="home-games-preview">Ładowanie gier...</div>
+                </div>
+            </div>
+            <div id="view-user-profile" class="tab-content hidden">
                 <div style="display:flex;gap:20px;align-items:flex-start;">
-                    <div class="card" style="width:300px;text-align:center;">
-                        <div class="card-title">Podgląd 3D Avatara</div>
-                        <div id="avatar-3d-preview" style="margin:0 auto 12px auto;border-radius:8px;overflow:hidden;"></div>
-                        <button class="btn btn-green" style="width:100%;" onclick="saveAvatarToDB()">Zapisz Wygląd</button>
+                    <div class="card" style="width:280px;text-align:center;">
+                        <div class="card-title" id="pub-prof-name">Gracz</div>
+                        <div id="pub-prof-3d" style="width:220px;height:260px;margin:0 auto 12px auto;border-radius:8px;overflow:hidden;"></div>
+                        <div id="pub-prof-status" style="margin-bottom:10px;font-weight:bold;"></div>
+                        <button id="pub-prof-add-btn" class="btn btn-green" style="width:100%;">Dodaj do znajomych</button>
                     </div>
                     <div style="flex:1;">
                         <div class="card">
-                            <div class="card-title">Twoja Szafa (Twarze, Ubrania, Akcesoria)</div>
-                            <div id="wardrobe-items"></div>
+                            <div class="card-title">Informacje o Koncie</div>
+                            <p style="margin-bottom:8px;"><b>ID Konta:</b> #<span id="pub-prof-id"></span></p>
+                            <p style="margin-bottom:8px;"><b>Data dołączenia:</b> <span id="pub-prof-date"></span></p>
+                            <p><b>Opis:</b> <span id="pub-prof-blurb"></span></p>
                         </div>
                         <div class="card">
-                            <div class="card-title">Kolory Części Ciała</div>
-                            <div style="display:flex;gap:18px;flex-wrap:wrap;">
-                                <label>Głowa: <input type="color" id="col-head" onchange="refreshAvatarPreview()"></label>
-                                <label>Tors: <input type="color" id="col-torso" onchange="refreshAvatarPreview()"></label>
-                                <label>Lewa ręka: <input type="color" id="col-larm" onchange="refreshAvatarPreview()"></label>
-                                <label>Prawa ręka: <input type="color" id="col-rarm" onchange="refreshAvatarPreview()"></label>
-                                <label>Lewa noga: <input type="color" id="col-lleg" onchange="refreshAvatarPreview()"></label>
-                                <label>Prawa noga: <input type="color" id="col-rleg" onchange="refreshAvatarPreview()"></label>
-                            </div>
+                            <div class="card-title">Przedmioty w Ekwipunku Gracza</div>
+                            <div id="pub-prof-items"></div>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div id="view-friends" class="tab-content hidden">
-                <div class="card">
-                    <div class="card-title">Szukaj Graczy</div>
-                    <div style="display:flex;gap:10px;margin-bottom:12px;">
-                        <input type="text" id="search-user-input" placeholder="Wpisz nazwę użytkownika..." style="width:280px;">
-                        <button class="btn btn-green" onclick="searchUsers()">Szukaj</button>
-                    </div>
-                    <div id="search-results"></div>
-                </div>
-                <div class="card">
-                    <div class="card-title">Zaproszenia do Znajomych</div>
-                    <div id="friend-requests-list">Brak oczekujących zaproszeń.</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">Twoi Znajomi</div>
-                    <div id="friends-list">Ładowanie...</div>
                 </div>
             </div>
 
             <div id="view-download" class="tab-content hidden">
                 <div class="card" style="max-width:720px;margin:20px auto;">
                     <div class="card-title">Download Blokverse (Windows)</div>
-                    <p style="color:#b4b2c7;margin-bottom:18px;">Pobierz aplikację okienkową Client do grania w gry lub Studio do tworzenia własnych światów 3D w osobnym oknie bez paska przeglądarki.</p>
+                    <p style="color:#b4b2c7;margin-bottom:18px;">Pobierz samodzielny program <b>Blokverse Studio</b> do tworzenia gier 3D (Sky + Baseplate + Spawn + Lua) lub <b>Client</b> do uruchamiania gier w osobnym oknie.</p>
                     <div style="display:flex;gap:14px;margin-bottom:18px;">
-                        <a href="/download/client" class="btn btn-green" style="flex:1;text-align:center;padding:14px;font-size:14px;">Pobierz Client (Player)</a>
-                        <a href="/download/studio" class="btn" style="flex:1;text-align:center;padding:14px;font-size:14px;">Pobierz Blokverse Studio</a>
+                        <a href="/download/studio" class="btn btn-green" style="flex:1;text-align:center;padding:14px;font-size:14px;">Pobierz Blokverse Studio (.bat)</a>
+                        <a href="/download/client" class="btn" style="flex:1;text-align:center;padding:14px;font-size:14px;">Pobierz Client Player (.bat)</a>
                     </div>
                     <div style="background:#13121c;padding:14px;border-radius:6px;border:1px solid #2d2b42;color:#ccc;line-height:1.6;">
-                        <b>Jak uruchomić na Windows:</b><br>
-                        1. Kliknij powyższy przycisk, aby pobrać plik uruchamiający (<b>BlokverseStudio.bat</b> lub <b>BlokversePlayer.bat</b>).<br>
-                        2. Otwórz pobrany plik (jeśli Windows Defender zapyta, kliknij <i>Więcej informacji -> Uruchom mimo to</i>).<br>
-                        3. Otworzy się osobne, pełnoekranowe okno programu z pełnym silnikiem 3D i połączeniem z Twoim kontem.
+                        <b>Instrukcja:</b><br>
+                        1. Kliknij <b>Pobierz Blokverse Studio (.bat)</b> i otwórz pobrany plik na komputerze.<br>
+                        2. Otworzy się samodzielne okno programu Studio z niebem Sky, płytą Baseplate ze Studs i Spawnem.<br>
+                        3. Po zbudowaniu mapy kliknij <b>Opublikuj na Blokverse</b> — pojawi się od razu na stronie w zakładce Games!
                     </div>
                 </div>
             </div>
-            <div id="view-studio" class="tab-content hidden" style="height:100%;display:flex;flex-direction:column;">
+
+            <div id="view-studio" class="tab-content hidden" style="height:100vh;width:100vw;position:fixed;top:0;left:0;z-index:999;background:#111019;display:flex;flex-direction:column;">
                 <div style="background:#181724;border-bottom:1px solid #2d2b42;padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <div class="bv-logo" style="font-size:18px;margin-right:12px;">BLOKVERSE STUDIO</div>
                     <button class="btn" onclick="addPart({shape:'Block'})">+ Block (Studs)</button>
                     <button class="btn" onclick="addPart({shape:'Cylinder'})">+ Cylinder</button>
                     <button class="btn" onclick="addPart({shape:'Sphere'})">+ Sphere</button>
                     <button class="btn" onclick="addPart({shape:'Wedge'})">+ Wedge</button>
                     <button class="btn" onclick="undoStudio()">Cofnij</button>
                     <div style="width:1px;height:20px;background:#35324d;margin:0 4px;"></div>
-                    <button class="btn btn-green" onclick="enterPlayMode(false)">Play (Test RPG)</button>
-                    <button class="btn btn-red" onclick="stopPlayMode()">Stop</button>
+                    <button class="btn btn-green" onclick="enterPlayMode()">Testuj Mapę</button>
+                    <button class="btn btn-red" onclick="stopPlayMode()">Zatrzymaj Test</button>
                     <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-                        <input type="text" id="studio-game-title" placeholder="Nazwa Twojej gry..." style="width:190px;padding:6px 10px;">
-                        <button class="btn btn-green" onclick="publishGameToServer()">Opublikuj Grę</button>
-                        <a href="/download/studio" class="btn">Pobierz na PC</a>
+                        <input type="text" id="studio-game-title" placeholder="Wpisz nazwę gry..." style="width:200px;padding:6px 10px;">
+                        <button class="btn btn-green" onclick="publishGameToServer()">Opublikuj na Blokverse</button>
                     </div>
                 </div>
                 <div style="display:flex;flex:1;overflow:hidden;">
                     <div style="flex:1;display:flex;flex-direction:column;">
                         <div id="studio-canvas-wrap" style="flex:1;width:100%;"></div>
-                        <div style="height:135px;background:#161522;border-top:1px solid #2d2b42;display:flex;gap:10px;padding:8px;">
+                        <div style="height:140px;background:#161522;border-top:1px solid #2d2b42;display:flex;gap:10px;padding:8px;">
                             <div style="flex:1;display:flex;flex-direction:column;">
                                 <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
                                     <span style="font-weight:bold;color:#00e676;">Skrypt Lua (print, setColor, movePart, explode)</span>
                                     <button class="btn" style="padding:3px 10px;" onclick="runLuaScript()">Uruchom Lua</button>
                                 </div>
-                                <textarea id="lua-editor" style="flex:1;font-family:monospace;font-size:12px;">print("Blokverse Lua gotowe!")
-setColor("Block_0_0", "#00e676")</textarea>
+                                <textarea id="lua-editor" style="flex:1;font-family:monospace;font-size:12px;">print("Blokverse Studio Lua uruchomione!")</textarea>
                             </div>
                             <div style="width:320px;display:flex;flex-direction:column;">
-                                <span style="font-weight:bold;margin-bottom:4px;">Konsola Output</span>
+                                <span style="font-weight:bold;margin-bottom:4px;">Output</span>
                                 <div id="lua-console" style="flex:1;background:#0d0c14;border:1px solid #2d2b42;padding:6px;font-family:monospace;font-size:11px;overflow-y:auto;color:#00e676;">Ready.</div>
                             </div>
                         </div>
                     </div>
                     <div style="width:270px;background:#181724;border-left:1px solid #2d2b42;display:flex;flex-direction:column;">
                         <div style="padding:8px 12px;font-weight:bold;background:#201e30;border-bottom:1px solid #2d2b42;">Explorer</div>
-                        <div id="explorer-list" style="height:200px;overflow-y:auto;padding:8px;border-bottom:1px solid #2d2b42;"></div>
+                        <div id="explorer-list" style="height:210px;overflow-y:auto;padding:8px;border-bottom:1px solid #2d2b42;"></div>
                         <div style="padding:8px 12px;font-weight:bold;background:#201e30;border-bottom:1px solid #2d2b42;">Properties</div>
                         <div id="inspector-fields" style="flex:1;overflow-y:auto;padding:10px;"></div>
                     </div>
@@ -201,7 +256,7 @@ setColor("Block_0_0", "#00e676")</textarea>
 
             <div id="view-profile" class="tab-content hidden">
                 <div class="card">
-                    <div class="card-title">Profil Gracza: <span class="u-name"></span></div>
+                    <div class="card-title">Twój Profil: <span class="u-name"></span></div>
                     <p style="margin-bottom:8px;"><b>ID Konta:</b> #<span id="u-id"></span></p>
                     <p style="margin-bottom:8px;"><b>Dołączył:</b> <span id="u-date"></span></p>
                     <p><b>Opis:</b> <span id="u-blurb"></span></p>
@@ -246,14 +301,14 @@ function openTab(tab) {
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-content').forEach(v => v.classList.add('hidden'));
 
-    const mainView = document.getElementById('main-view');
-    if (tab === 'studio') mainView.classList.add('fullscreen-mode');
-    else mainView.classList.remove('fullscreen-mode');
-
     const viewEl = document.getElementById('view-' + tab);
     if (viewEl) viewEl.classList.remove('hidden');
 
-    if (tab === 'home') loadGamesCatalog('home-games-preview');
+    if (tab === 'home') {
+        loadGamesCatalog('home-games-preview');
+        renderHomeMiniAvatar();
+        loadHomeFriendsStrip();
+    }
     if (tab === 'friends') loadFriends();
     if (tab === 'avatar') initAvatarEditor();
     if (tab === 'market') loadMarket();
@@ -265,6 +320,96 @@ function openTab(tab) {
     }
 }
 
+function renderHomeMiniAvatar() {
+    const el = document.getElementById('home-avatar-mini');
+    if (!el || typeof THREE === 'undefined') return;
+    const sc = new THREE.Scene();
+    sc.background = new THREE.Color(0x181724);
+    const cam = new THREE.PerspectiveCamera(42, 90 / 110, 0.1, 50);
+    cam.position.set(0, 3.3, 7.8);
+    cam.lookAt(0, 2.8, 0);
+    const ren = new THREE.WebGLRenderer({ antialias: true });
+    ren.setSize(90, 110);
+    el.innerHTML = '';
+    el.appendChild(ren.domElement);
+    sc.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const mesh = buildBlockyCharacter(me?.avatar_data || currentAvatar);
+    mesh.rotation.y = 0.35;
+    sc.add(mesh);
+    ren.render(sc, cam);
+}
+
+async function loadHomeFriendsStrip() {
+    const res = await fetch('/api/friends');
+    const data = await res.json();
+    const strip = document.getElementById('home-friends-strip');
+    if (!strip) return;
+    if (!data.friends || !data.friends.length) {
+        strip.innerHTML = 'Brak znajomych. Kliknij zakładkę Friends, aby dodać graczy.';
+        return;
+    }
+    strip.innerHTML = '<span>Friends (' + data.friends.length + '):</span> ' + data.friends.map(f =>
+        '<span onclick="openUserProfile(' + f.id + ')" style="cursor:pointer;background:#1b1a29;border:1px solid #2f2d47;padding:4px 10px;border-radius:14px;color:#fff;">' +
+        '<span class="status-dot ' + (f.online ? 'online' : 'offline') + '"></span>' + f.username + '</span>'
+    ).join('');
+}
+
+async function openUserProfile(userId) {
+    const res = await fetch('/api/users/' + userId + '/profile');
+    const u = await res.json();
+    if (u.error) return alert(u.error);
+
+    openTab('user-profile');
+    document.getElementById('pub-prof-name').textContent = u.username;
+    document.getElementById('pub-prof-id').textContent = u.id;
+    document.getElementById('pub-prof-date').textContent = new Date(u.created_at).toLocaleDateString();
+    document.getElementById('pub-prof-blurb').textContent = u.blurb;
+    document.getElementById('pub-prof-status').innerHTML = u.online
+        ? '<span style="color:#00e676;">Online teraz</span>'
+        : '<span style="color:#8e8ca8;">Offline</span>';
+
+    const addBtn = document.getElementById('pub-prof-add-btn');
+    if (u.id === me.id) addBtn.classList.add('hidden');
+    else {
+        addBtn.classList.remove('hidden');
+        addBtn.onclick = () => sendFriendReq(u.id);
+    }
+
+    const wrap = document.getElementById('pub-prof-3d');
+    if (wrap && typeof THREE !== 'undefined') {
+        const sc = new THREE.Scene();
+        sc.background = new THREE.Color(0x161522);
+        const cam = new THREE.PerspectiveCamera(45, 220 / 260, 0.1, 100);
+        cam.position.set(0, 3.2, 8.2);
+        cam.lookAt(0, 2.7, 0);
+        const ren = new THREE.WebGLRenderer({ antialias: true });
+        ren.setSize(220, 260);
+        wrap.innerHTML = '';
+        wrap.appendChild(ren.domElement);
+        sc.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const mesh = buildBlockyCharacter(u.avatar_data || currentAvatar);
+        sc.add(mesh);
+        function animProf() {
+            if (document.getElementById('view-user-profile').classList.contains('hidden')) return;
+            requestAnimationFrame(animProf);
+            mesh.rotation.y += 0.018;
+            ren.render(sc, cam);
+        }
+        animProf();
+    }
+
+    const itemsBox = document.getElementById('pub-prof-items');
+    if (!u.items || !u.items.length) {
+        itemsBox.innerHTML = '<div style="color:#8e8ca8;">Ten gracz nie ma jeszcze żadnych przedmiotów.</div>';
+    } else {
+        itemsBox.innerHTML = '<div class="grid-cards">' + u.items.map(it =>
+            '<div class="item-tile" style="text-align:center;">' +
+            '<div style="font-weight:bold;margin-bottom:4px;">' + it.name + '</div>' +
+            '<div style="color:#00e676;font-size:11px;">Data powstania: ' + it.created + '</div>' +
+            '<div style="color:#aaa;font-size:11px;margin-top:4px;">' + it.desc + '</div></div>'
+        ).join('') + '</div>';
+    }
+}
 async function initSession() {
     try {
         const res = await fetch('/api/me');
@@ -273,7 +418,7 @@ async function initSession() {
 
         if (data.loggedIn) {
             me = data.user;
-            bar.innerHTML = '<span>' + me.username + '</span> <button class="btn" style="padding:5px 10px;" onclick="doLogout()">Wyloguj</button>';
+            bar.innerHTML = '<span style="cursor:pointer;" onclick="openUserProfile(' + me.id + ')">' + me.username + '</span> <button class="btn" style="padding:5px 10px;" onclick="doLogout()">Wyloguj</button>';
             document.getElementById('auth-box').classList.add('hidden');
             document.getElementById('logged-in-area').classList.remove('hidden');
 
@@ -310,7 +455,7 @@ async function initSession() {
                 openTab('games');
                 if (params.get('gameId')) joinMultiplayerGame(params.get('gameId'));
             } else {
-                loadGamesCatalog('home-games-preview');
+                openTab('home');
             }
         } else {
             me = null;
@@ -322,6 +467,7 @@ async function initSession() {
         document.getElementById('account-bar').textContent = 'Błąd połączenia';
     }
 }
+
 function addRemotePlayer(p) {
     if (remotePlayers.has(p.id)) scene.remove(remotePlayers.get(p.id));
     const mesh = buildBlockyCharacter(p.avatar || currentAvatar);
@@ -336,7 +482,7 @@ async function loadGamesCatalog(targetId = 'games-catalog') {
     const box = document.getElementById(targetId);
     if (!box) return;
     if (!games.length) {
-        box.innerHTML = '<div style="color:#8e8ca8;">Brak opublikowanych gier. Wejdź w zakładkę Studio i opublikuj pierwszą grę!</div>';
+        box.innerHTML = '<div style="color:#8e8ca8;">Brak opublikowanych gier. Pobierz Blokverse Studio i opublikuj pierwszą grę!</div>';
         return;
     }
     box.innerHTML = '<div class="grid-cards">' + games.map(g =>
@@ -364,7 +510,7 @@ async function joinMultiplayerGame(gameId) {
 
     initEngine3D('game-canvas-wrap');
     loadSceneFromData(game.scene_data);
-    enterPlayMode(true);
+    enterPlayMode();
     runLuaScript();
     socket.emit('join_game', { gameId: game.id });
 }
@@ -417,7 +563,8 @@ async function searchUsers() {
     const box = document.getElementById('search-results');
     box.innerHTML = !users.length ? '<div style="color:#8e8ca8;">Nie znaleziono graczy.</div>' : users.map(u =>
         '<div class="user-row"><div><span class="status-dot ' + (u.online ? 'online' : 'offline') + '"></span><b>' + u.username + '</b></div>' +
-        '<button class="btn btn-green" onclick="sendFriendReq(' + u.id + ')">Dodaj do znajomych</button></div>'
+        '<div><button class="btn" onclick="openUserProfile(' + u.id + ')">Zobacz Profil</button> ' +
+        '<button class="btn btn-green" onclick="sendFriendReq(' + u.id + ')">Dodaj</button></div></div>'
     ).join('');
 }
 
@@ -436,7 +583,8 @@ async function loadFriends() {
         '<button class="btn btn-red" onclick="respondReq(' + r.request_id + ', \'decline\')">Odrzuć</button></div></div>'
     ).join('');
     document.getElementById('friends-list').innerHTML = !data.friends.length ? '<div style="color:#8e8ca8;">Brak znajomych.</div>' : data.friends.map(f =>
-        '<div class="user-row"><div><span class="status-dot ' + (f.online ? 'online' : 'offline') + '"></span><b>' + f.username + '</b> (' + (f.online ? 'Online' : 'Offline') + ')</div></div>'
+        '<div class="user-row"><div><span class="status-dot ' + (f.online ? 'online' : 'offline') + '"></span><b>' + f.username + '</b> (' + (f.online ? 'Online' : 'Offline') + ')</div>' +
+        '<button class="btn" onclick="openUserProfile(' + f.id + ')">Profil gracza</button></div>'
     ).join('');
 }
 
