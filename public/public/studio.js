@@ -1,4 +1,4 @@
-// === SILNIK 3D: STUDIO + STUDS + LUA + RPG + MULTIPLAYER + POBIERANIE ===
+// === PEŁNOEKRANOWY SILNIK 3D: STUDIO + STUDS + LUA + RPG + MULTIPLAYER ===
 let scene, camera, renderer, raycaster, mouse;
 let studioInited = false;
 let parts = [];
@@ -6,14 +6,15 @@ let selectedPart = null;
 let undoStack = [];
 let isPlayMode = false;
 let currentGameId = null;
+let activeCanvasWrapId = null;
 
-// Fizyka i Multiplayer
 let localPlayerMesh = null, playerVel = new THREE.Vector3(), onGround = false;
-let camYaw = 0, camPitch = 0.35;
+let camYaw = 0, camPitch = 0.45;
 let keys = {};
 let remotePlayers = new Map();
 let rockets = [], debris = [];
-let dragMode = null, isDraggingObj = false, dragPlane = new THREE.Plane();
+let isDraggingObj = false, dragPlane = new THREE.Plane();
+let isOrbiting = false, lastMX = 0, lastMY = 0;
 
 function createStudTexture() {
     const c = document.createElement('canvas');
@@ -21,7 +22,7 @@ function createStudTexture() {
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
     ctx.lineWidth = 4;
     ctx.strokeRect(0, 0, 128, 128);
     ctx.beginPath();
@@ -29,7 +30,7 @@ function createStudTexture() {
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.fill();
     ctx.lineWidth = 5;
-    ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
     ctx.stroke();
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
@@ -38,20 +39,33 @@ function createStudTexture() {
 }
 const studTex = createStudTexture();
 
+function resizeEngine3D() {
+    if (!renderer || !camera || !activeCanvasWrapId) return;
+    const wrap = document.getElementById(activeCanvasWrapId);
+    if (!wrap) return;
+    const w = wrap.clientWidth || 800;
+    const h = wrap.clientHeight || 500;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+}
+
+window.addEventListener('resize', resizeEngine3D);
+
 function initEngine3D(canvasContainerId) {
+    activeCanvasWrapId = canvasContainerId;
     const wrap = document.getElementById(canvasContainerId);
     if (!studioInited) {
         studioInited = true;
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87ceeb);
-        camera = new THREE.PerspectiveCamera(60, 680 / 450, 0.1, 1000);
-        camera.position.set(16, 14, 22);
+        scene.background = new THREE.Color(0x7ec0ee);
+        camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
+        camera.position.set(18, 16, 24);
         camera.lookAt(0, 2, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(680, 450);
 
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.8));
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.85));
         const dl = new THREE.DirectionalLight(0xffffff, 0.85);
         dl.position.set(25, 45, 20);
         scene.add(dl);
@@ -71,9 +85,8 @@ function initEngine3D(canvasContainerId) {
     }
     wrap.innerHTML = '';
     wrap.appendChild(renderer.domElement);
+    setTimeout(resizeEngine3D, 20);
 }
-
-let isOrbiting = false, lastMX = 0, lastMY = 0;
 
 function onMouseDown3D(e) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -132,7 +145,6 @@ function onMouseMove3D(e) {
         }
     }
 }
-
 function makePartGeometry(shape) {
     if (shape === 'Cylinder') return new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
     if (shape === 'Sphere') return new THREE.SphereGeometry(0.5, 16, 16);
@@ -152,13 +164,12 @@ function addPart(cfg = {}) {
     saveUndo();
     const data = {
         id: 'Part_' + (parts.length + 1),
-        name: cfg.name || ('Klocek_' + (parts.length + 1)),
+        name: cfg.name || ('Part_' + (parts.length + 1)),
         shape: cfg.shape || 'Block',
         x: cfg.x ?? 0, y: cfg.y ?? 2, z: cfg.z ?? 0,
         sx: cfg.sx ?? 4, sy: cfg.sy ?? 2, sz: cfg.sz ?? 4,
         rx: cfg.rx ?? 0, ry: cfg.ry ?? 0, rz: cfg.rz ?? 0,
-        color: cfg.color || '#c4281c',
-        material: cfg.material || 'Plastic',
+        color: cfg.color || '#00c853',
         studs: cfg.studs ?? true,
         anchored: cfg.anchored ?? false,
         destructible: cfg.destructible ?? true,
@@ -204,29 +215,31 @@ function syncInspector() {
     const box = document.getElementById('inspector-fields');
     if (!box) return;
     if (!selectedPart) {
-        box.innerHTML = '<i>Kliknij klocek na mapie, aby edytować.</i>';
+        box.innerHTML = '<div style="color:#8e8ca8;">Kliknij obiekt na scenie lub w Explorerze.</div>';
         return;
     }
     const p = selectedPart;
     box.innerHTML = `
-        <b>Nazwa:</b> <input type="text" value="${p.name}" onchange="editProp('name', this.value)" style="width:110px;"><br>
-        <b>Kształt:</b> <select onchange="editProp('shape', this.value)">
+        <div style="margin-bottom:6px;">Name: <input type="text" value="${p.name}" onchange="editProp('name', this.value)" style="width:120px;padding:3px;"></div>
+        <div style="margin-bottom:6px;">Shape: <select onchange="editProp('shape', this.value)" style="padding:3px;">
             ${['Block','Cylinder','Sphere','Wedge'].map(s => `<option ${p.shape===s?'selected':''}>${s}</option>`).join('')}
-        </select><br>
-        <b>Poz X/Y/Z:</b>
-        <input type="number" value="${p.x}" onchange="editProp('x', +this.value)" style="width:42px;">
-        <input type="number" value="${p.y}" onchange="editProp('y', +this.value)" style="width:42px;">
-        <input type="number" value="${p.z}" onchange="editProp('z', +this.value)" style="width:42px;"><br>
-        <b>Rozmiar X/Y/Z:</b>
-        <input type="number" value="${p.sx}" onchange="editProp('sx', +this.value)" style="width:42px;">
-        <input type="number" value="${p.sy}" onchange="editProp('sy', +this.value)" style="width:42px;">
-        <input type="number" value="${p.sz}" onchange="editProp('sz', +this.value)" style="width:42px;"><br>
-        <b>Obrót Y:</b> <input type="number" value="${p.ry}" onchange="editProp('ry', +this.value)" style="width:55px;">
-        <b>Kolor:</b> <input type="color" value="${p.color}" onchange="editProp('color', this.value)"><br>
-        <label><input type="checkbox" ${p.studs?'checked':''} onchange="editProp('studs', this.checked)"> Wypustki STUDS</label><br>
-        <label><input type="checkbox" ${p.anchored?'checked':''} onchange="editProp('anchored', this.checked)"> Anchored (Nieruchomy)</label><br>
-        <label><input type="checkbox" ${p.destructible?'checked':''} onchange="editProp('destructible', this.checked)"> Zniszczalny przez RPG</label><br>
-        <button class="btn" onclick="duplicateSelected()">Kopiuj</button>
+        </select></div>
+        <div style="margin-bottom:6px;">Pos X/Y/Z:
+            <input type="number" value="${p.x}" onchange="editProp('x', +this.value)" style="width:45px;padding:3px;">
+            <input type="number" value="${p.y}" onchange="editProp('y', +this.value)" style="width:45px;padding:3px;">
+            <input type="number" value="${p.z}" onchange="editProp('z', +this.value)" style="width:45px;padding:3px;">
+        </div>
+        <div style="margin-bottom:6px;">Size X/Y/Z:
+            <input type="number" value="${p.sx}" onchange="editProp('sx', +this.value)" style="width:45px;padding:3px;">
+            <input type="number" value="${p.sy}" onchange="editProp('sy', +this.value)" style="width:45px;padding:3px;">
+            <input type="number" value="${p.sz}" onchange="editProp('sz', +this.value)" style="width:45px;padding:3px;">
+        </div>
+        <div style="margin-bottom:6px;">Rot Y: <input type="number" value="${p.ry}" onchange="editProp('ry', +this.value)" style="width:55px;padding:3px;">
+        Color: <input type="color" value="${p.color}" onchange="editProp('color', this.value)"></div>
+        <label style="display:block;margin-bottom:4px;"><input type="checkbox" ${p.studs?'checked':''} onchange="editProp('studs', this.checked)"> Studs (Wypustki)</label>
+        <label style="display:block;margin-bottom:4px;"><input type="checkbox" ${p.anchored?'checked':''} onchange="editProp('anchored', this.checked)"> Anchored</label>
+        <label style="display:block;margin-bottom:8px;"><input type="checkbox" ${p.destructible?'checked':''} onchange="editProp('destructible', this.checked)"> Destructible (RPG)</label>
+        <button class="btn" onclick="duplicateSelected()">Duplikuj</button>
         <button class="btn btn-red" onclick="deleteSelected()">Usuń</button>
     `;
 }
@@ -241,7 +254,7 @@ function editProp(key, val) {
 
 function duplicateSelected() {
     if (!selectedPart) return;
-    const c = { ...selectedPart, mesh: undefined, x: selectedPart.x + 2, name: selectedPart.name + '_kopia' };
+    const c = { ...selectedPart, mesh: undefined, x: selectedPart.x + 2, name: selectedPart.name + '_Copy' };
     addPart(c);
 }
 
@@ -269,9 +282,9 @@ function undoStudio() {
 function refreshExplorer() {
     const list = document.getElementById('explorer-list');
     if (!list) return;
-    list.innerHTML = parts.map((p, idx) => `
-        <div onclick="selectPart(parts[${idx}])" style="padding:3px;cursor:pointer;background:${p===selectedPart?'#cde2ff':'transparent'};">
-            🧱 ${p.name} (${p.shape})
+    list.innerHTML = '<div style="font-weight:bold;color:#00e676;margin-bottom:4px;">Workspace</div>' + parts.map((p, idx) => `
+        <div onclick="selectPart(parts[${idx}])" style="padding:4px 8px;cursor:pointer;border-radius:4px;background:${p===selectedPart?'#00c853':'transparent'};color:${p===selectedPart?'#000':'#ddd'};">
+            ${p.name} <small style="opacity:0.7;">(${p.shape})</small>
         </div>
     `).join('');
 }
@@ -279,12 +292,10 @@ function refreshExplorer() {
 function loadDefaultMap() {
     parts.forEach(p => scene.remove(p.mesh));
     parts = [];
-    // Zielona płyta bazowa ze Studs
-    addPart({ name: 'Baseplate', shape: 'Block', x: 0, y: -0.5, z: 0, sx: 60, sy: 1, sz: 60, color: '#287f47', studs: true, anchored: true, destructible: false });
-    // Ściana z klocków do rozwalenia wyrzutnią RPG
+    addPart({ name: 'Baseplate', shape: 'Block', x: 0, y: -0.5, z: 0, sx: 80, sy: 1, sz: 80, color: '#2e7d32', studs: true, anchored: true, destructible: false });
     for (let row = 0; row < 4; row++) {
         for (let col = -2; col <= 2; col++) {
-            addPart({ name: `Cegla_${row}_${col}`, shape: 'Block', x: col * 2.1, y: 1 + row * 2.1, z: -8, sx: 2, sy: 2, sz: 2, color: row % 2 === 0 ? '#c4281c' : '#f5cd30', studs: true, anchored: false, destructible: true });
+            addPart({ name: `Block_${row}_${col}`, shape: 'Block', x: col * 2.1, y: 1 + row * 2.1, z: -10, sx: 2, sy: 2, sz: 2, color: row % 2 === 0 ? '#00c853' : '#263238', studs: true, anchored: false, destructible: true });
         }
     }
     undoStack = [];
@@ -301,18 +312,15 @@ function loadSceneFromData(sceneData) {
     undoStack = [];
     selectPart(null);
 }
-
-// === PRAWDZIWY SILNIK LUA (FENGARI) ===
 function runLuaScript() {
     const logEl = document.getElementById('lua-console');
     const code = document.getElementById('lua-editor')?.value || '';
     if (!code.trim()) return;
-    if (logEl) logEl.innerHTML = '<span style="color:#0a0;">[Lua] Uruchamianie skryptu...</span><br>';
+    if (logEl) logEl.innerHTML = '<div style="color:#00e676;">Uruchamianie skryptu Lua...</div>';
 
     try {
-        // Udostępniamy obiekt świata gry dla języka Lua
         window.LuaBridge = {
-            log: (msg) => { if (logEl) logEl.innerHTML += `> ${msg}<br>`; },
+            log: (msg) => { if (logEl) logEl.innerHTML += `<div>&gt; ${msg}</div>`; },
             setColor: (partName, hex) => {
                 const p = parts.find(x => x.name === partName);
                 if (p) { p.color = hex; updatePartMesh(p); }
@@ -335,19 +343,17 @@ function runLuaScript() {
         `;
         fengari.load(wrapper)();
     } catch (err) {
-        if (logEl) logEl.innerHTML += `<span style="color:#f33;">[Błąd Lua]: ${err.message}</span><br>`;
+        if (logEl) logEl.innerHTML += `<div style="color:#ff5252;">Błąd Lua: ${err.message}</div>`;
     }
 }
 
-// === TRYB PLAY, MULTIPLAYER I FIZYKA WYBUCHÓW RPG ===
 function enterPlayMode(isMultiplayerGame = false) {
     isPlayMode = true;
     if (localPlayerMesh) scene.remove(localPlayerMesh);
     localPlayerMesh = buildBlockyCharacter(me?.avatar_data || currentAvatar);
-    localPlayerMesh.position.set(0, 1, 8);
+    localPlayerMesh.position.set(0, 0, 8);
     scene.add(localPlayerMesh);
     playerVel.set(0, 0, 0);
-
     if (!isMultiplayerGame) runLuaScript();
 }
 
@@ -357,8 +363,10 @@ function stopPlayMode() {
     remotePlayers.forEach(m => scene.remove(m));
     remotePlayers.clear();
     if (socket) socket.emit('leave_game');
-    camera.position.set(16, 14, 22);
-    camera.lookAt(0, 2, 0);
+    if (camera) {
+        camera.position.set(18, 16, 24);
+        camera.lookAt(0, 2, 0);
+    }
 }
 
 function shootRPG() {
@@ -378,13 +386,11 @@ function spawnRocketMesh(start, dir) {
 }
 
 function createExplosion(pos) {
-    // Kula ognia
     const boom = new THREE.Mesh(new THREE.SphereGeometry(3.5, 12, 12), new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.85 }));
     boom.position.copy(pos);
     scene.add(boom);
     setTimeout(() => scene.remove(boom), 220);
 
-    // Rozbijanie pobliskich zniszczalnych klocków na mniejsze odłamki z fizyką!
     const toBreak = parts.filter(p => p.destructible && p.mesh.position.distanceTo(pos) < 8);
     toBreak.forEach(p => {
         scene.remove(p.mesh);
@@ -406,7 +412,6 @@ let lastNetSend = 0;
 function loop3D() {
     requestAnimationFrame(loop3D);
 
-    // Ruch gracza (WSAD + Spacja)
     if (isPlayMode && localPlayerMesh) {
         const speed = 0.22;
         const forward = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
@@ -430,19 +435,16 @@ function loop3D() {
             localPlayerMesh.userData.rightLeg.rotation.x = -swing;
         }
 
-        // Kamera za plecami
         const camOffset = new THREE.Vector3(Math.sin(camYaw) * 10, 6, Math.cos(camYaw) * 10);
         camera.position.copy(localPlayerMesh.position).add(camOffset);
         camera.lookAt(localPlayerMesh.position.clone().add(new THREE.Vector3(0, 3, 0)));
 
-        // Wysyłanie pozycji do innych graczy w Multiplayerze
         if (socket && currentGameId && Date.now() - lastNetSend > 50) {
             lastNetSend = Date.now();
             socket.emit('player_move', { x: localPlayerMesh.position.x, y: localPlayerMesh.position.y, z: localPlayerMesh.position.z, rotY: localPlayerMesh.rotation.y });
         }
     }
 
-    // Lot rakiet RPG
     for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
         r.mesh.position.addScaledVector(r.dir, 0.7);
@@ -455,7 +457,6 @@ function loop3D() {
         }
     }
 
-    // Fizyka odłamków po wybuchu
     for (let i = debris.length - 1; i >= 0; i--) {
         const d = debris[i];
         d.vel.y -= 0.018;
@@ -475,7 +476,6 @@ function loop3D() {
     renderer.render(scene, camera);
 }
 
-// === ZAPIS GRY W BAZIE + POBIERANIE STUDIA NA KOMPUTER ===
 async function publishGameToServer() {
     const title = document.getElementById('studio-game-title').value.trim();
     if (!title) return alert('Wpisz nazwę gry przed opublikowaniem!');
@@ -491,24 +491,6 @@ async function publishGameToServer() {
     const data = await res.json();
     if (data.success) {
         currentGameId = data.gameId;
-        alert('Gra "' + title + '" została opublikowana! Każdy gracz widzi ją teraz w zakładce Games.');
+        alert('Gra "' + title + '" została opublikowana! Jest teraz widoczna dla wszystkich graczy.');
     }
 }
-
-function downloadStudioDesktopFile() {
-    const sceneJson = JSON.stringify({ parts: parts.map(({ mesh, ...rest }) => rest), luaCode: document.getElementById('lua-editor').value });
-    const htmlContent = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>BlokVerse Studio 2009 (Offline)</title>
-    <script src="https://cloudflare.com"><\/script>
-    <script src="https://jsdelivr.net"><\/script></head>
-    <body style="background:#2b4c7a;color:white;font-family:Verdana;">
-    <h2>BLOKVERSE STUDIO 2009 (Wersja na Komputer)</h2>
-    <p>Zapisany projekt: ${parts.length} obiektów. Otwórz ten plik w dowolnej przeglądarce nawet bez internetu!</p>
-    <pre style="background:#111;padding:10px;">${sceneJson}</pre></body></html>`;
-
-    const blob = new Blob([htmlContent], { type: 'text/html' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'BlokVerseStudio2009.html';
-    a.click();
-}
-
