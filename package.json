@@ -10,7 +10,9 @@
     "connect-pg-simple": "^9.0.1",
     "express": "^4.18.2",
     "express-session": "^1.18.0",
+    "fengari-web": "^0.1.4",
     "pg": "^8.11.3",
-    "socket.io": "^4.7.4"
+    "socket.io": "^4.7.4",
+    "three": "^0.128.0"
   }
 }
