@@ -1,10 +1,11 @@
-// === SYSTEM AVATARÓW 3D + RYNEK (2008-2009) ===
+// === SYSTEM AVATARÓW 3D W STYLU KLASYCZNYM (Kafelki Wear/Wearing + Zakładki) ===
 let avScene, avCamera, avRenderer, avGroup, avInited = false;
 let currentAvatar = {
     head: '#f5cd30', torso: '#c4281c', leftArm: '#f5cd30',
     rightArm: '#f5cd30', leftLeg: '#1b2a35', rightLeg: '#1b2a35',
     hat: 'hat_red_cap', face: 'face_classic', shirt: 'shirt_none'
 };
+let activeAvCat = 'all';
 
 function makeFaceTexture(faceId) {
     const c = document.createElement('canvas');
@@ -26,9 +27,7 @@ function makeFaceTexture(faceId) {
         ctx.fillStyle = '#fff'; ctx.fillRect(42, 66, 44, 8);
     } else if (faceId === 'face_cool') {
         ctx.fillStyle = '#111';
-        ctx.fillRect(26, 38, 34, 18);
-        ctx.fillRect(68, 38, 34, 18);
-        ctx.fillRect(58, 43, 12, 5);
+        ctx.fillRect(26, 38, 34, 18); ctx.fillRect(68, 38, 34, 18); ctx.fillRect(58, 43, 12, 5);
         ctx.lineWidth = 5; ctx.strokeStyle = '#111';
         ctx.beginPath(); ctx.moveTo(46, 84); ctx.lineTo(82, 78); ctx.stroke();
     } else if (faceId === 'face_angry') {
@@ -65,7 +64,6 @@ function makeShirtTexture(shirtId, baseColor) {
     return new THREE.CanvasTexture(c);
 }
 
-// Funkcja budująca postać 3D (używana w Edytorze, w Studiu i w Multiplayerze!)
 function buildBlockyCharacter(av) {
     const group = new THREE.Group();
     const matHead = new THREE.MeshLambertMaterial({ color: av.head || '#f5cd30' });
@@ -73,29 +71,14 @@ function buildBlockyCharacter(av) {
     const matRArm = new THREE.MeshLambertMaterial({ color: av.rightArm || '#f5cd30' });
     const matLLeg = new THREE.MeshLambertMaterial({ color: av.leftLeg || '#1b2a35' });
     const matRLeg = new THREE.MeshLambertMaterial({ color: av.rightLeg || '#1b2a35' });
+    const matTorso = new THREE.MeshLambertMaterial({ map: makeShirtTexture(av.shirt, av.torso || '#c4281c') });
 
-    const shirtTex = makeShirtTexture(av.shirt, av.torso || '#c4281c');
-    const matTorso = new THREE.MeshLambertMaterial({ map: shirtTex });
-
-    // Nogi
-    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matLLeg);
-    leftLeg.position.set(-0.5, 1, 0);
-    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matRLeg);
-    rightLeg.position.set(0.5, 1, 0);
-
-    // Tors
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1), matTorso);
-    torso.position.set(0, 3, 0);
-
-    // Ręce
-    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matLArm);
-    leftArm.position.set(-1.5, 3, 0);
-    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matRArm);
-    rightArm.position.set(1.5, 3, 0);
-
-    // Głowa + Twarz na przodzie (+Z)
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.15, 16), matHead);
-    head.position.set(0, 4.6, 0);
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matLLeg); leftLeg.position.set(-0.5, 1, 0);
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matRLeg); rightLeg.position.set(0.5, 1, 0);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1), matTorso); torso.position.set(0, 3, 0);
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matLArm); leftArm.position.set(-1.5, 3, 0);
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), matRArm); rightArm.position.set(1.5, 3, 0);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.15, 16), matHead); head.position.set(0, 4.6, 0);
 
     const facePlane = new THREE.Mesh(
         new THREE.PlaneGeometry(0.9, 0.9),
@@ -106,25 +89,19 @@ function buildBlockyCharacter(av) {
     group.add(leftLeg, rightLeg, torso, leftArm, rightArm, head, facePlane);
     group.userData = { leftLeg, rightLeg, leftArm, rightArm };
 
-    // Czapki i akcesoria
     if (av.hat === 'hat_red_cap') {
         const capMat = new THREE.MeshLambertMaterial({ color: 0xcc1111 });
-        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.7, 0.45, 16), capMat);
-        dome.position.set(0, 5.2, 0);
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.75), capMat);
-        visor.position.set(0, 5.02, 0.65);
+        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.7, 0.45, 16), capMat); dome.position.set(0, 5.2, 0);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.75), capMat); visor.position.set(0, 5.02, 0.65);
         group.add(dome, visor);
     } else if (av.hat === 'hat_tophat') {
         const hatMat = new THREE.MeshLambertMaterial({ color: 0x181818 });
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.1, 16), hatMat);
-        brim.position.set(0, 5.18, 0);
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.65, 1.1, 16), hatMat);
-        top.position.set(0, 5.7, 0);
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.1, 16), hatMat); brim.position.set(0, 5.18, 0);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.65, 1.1, 16), hatMat); top.position.set(0, 5.7, 0);
         group.add(brim, top);
     } else if (av.hat === 'hat_crown') {
         const goldMat = new THREE.MeshLambertMaterial({ color: 0xffd700 });
-        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.45, 8), goldMat);
-        ring.position.set(0, 5.25, 0);
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.45, 8), goldMat); ring.position.set(0, 5.25, 0);
         group.add(ring);
     }
     return group;
@@ -139,22 +116,22 @@ function initAvatarEditor() {
     document.getElementById('col-lleg').value = currentAvatar.leftLeg;
     document.getElementById('col-rleg').value = currentAvatar.rightLeg;
 
-    if (!avInited) {
+    if (!avInited && typeof THREE !== 'undefined') {
         avInited = true;
         const wrap = document.getElementById('avatar-3d-preview');
         avScene = new THREE.Scene();
-        avScene.background = new THREE.Color(0xdbe7f5);
-        avCamera = new THREE.PerspectiveCamera(45, 260 / 320, 0.1, 100);
-        avCamera.position.set(0, 3.2, 8.5);
+        avScene.background = new THREE.Color(0xeef3f8);
+        avCamera = new THREE.PerspectiveCamera(45, 250 / 310, 0.1, 100);
+        avCamera.position.set(0, 3.2, 8.2);
         avCamera.lookAt(0, 2.7, 0);
 
         avRenderer = new THREE.WebGLRenderer({ antialias: true });
-        avRenderer.setSize(260, 320);
+        avRenderer.setSize(250, 310);
         wrap.innerHTML = '';
         wrap.appendChild(avRenderer.domElement);
 
-        avScene.add(new THREE.AmbientLight(0xffffff, 0.75));
-        const dl = new THREE.DirectionalLight(0xffffff, 0.7);
+        avScene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.65);
         dl.position.set(5, 10, 7);
         avScene.add(dl);
 
@@ -166,7 +143,7 @@ function initAvatarEditor() {
         animAv();
     }
     refreshAvatarPreview();
-    renderOwnedWardrobe();
+    renderOwnedWardrobe('all');
 }
 
 function refreshAvatarPreview() {
@@ -177,6 +154,7 @@ function refreshAvatarPreview() {
     currentAvatar.leftLeg = document.getElementById('col-lleg').value;
     currentAvatar.rightLeg = document.getElementById('col-rleg').value;
 
+    if (!avScene) return;
     if (avGroup) avScene.remove(avGroup);
     avGroup = buildBlockyCharacter(currentAvatar);
     avScene.add(avGroup);
@@ -192,28 +170,42 @@ async function saveAvatarToDB() {
     const data = await res.json();
     if (data.success) {
         me.avatar_data = { ...currentAvatar };
-        alert('Wygląd Avatara zapisany na stałe w bazie danych!');
+        alert('Wygląd Avatara zapisany!');
     }
 }
 
-async function renderOwnedWardrobe() {
+async function renderOwnedWardrobe(cat = activeAvCat) {
+    activeAvCat = cat;
     const res = await fetch('/api/market');
     const items = await res.json();
-    const owned = me.owned_items || [];
+    const owned = me.owned_items || ['face_classic','shirt_none','hat_none','hat_red_cap'];
     const box = document.getElementById('wardrobe-items');
-    const myItems = items.filter(i => owned.includes(i.id));
 
-    box.innerHTML = myItems.map(item => `
-        <div class="user-row">
-            <div><b>${item.name}</b> <small style="color:#555;">(${item.type.toUpperCase()} | Powstało: ${item.created})</small></div>
-            <button class="btn btn-green" onclick="equipItem('${item.type}', '${item.id}')">Załóż</button>
-        </div>
-    `).join('');
+    let myItems = items.filter(i => owned.includes(i.id));
+    if (cat !== 'all') myItems = myItems.filter(i => i.type === cat);
+
+    const icons = { face: '😀', shirt: '👕', hat: '🎩' };
+    box.innerHTML = '<div style="margin-bottom:10px;display:flex;gap:5px;border-bottom:1px solid #ccc;padding-bottom:6px;">' +
+        '<button class="btn ' + (cat==='all'?'btn-green':'') + '" onclick="renderOwnedWardrobe(\'all\')">All</button>' +
+        '<button class="btn ' + (cat==='hat'?'btn-green':'') + '" onclick="renderOwnedWardrobe(\'hat\')">Accessories</button>' +
+        '<button class="btn ' + (cat==='shirt'?'btn-green':'') + '" onclick="renderOwnedWardrobe(\'shirt\')">Clothing</button>' +
+        '<button class="btn ' + (cat==='face'?'btn-green':'') + '" onclick="renderOwnedWardrobe(\'face\')">Faces</button>' +
+        '</div><div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;">' +
+        myItems.map(item => {
+            const isWearing = currentAvatar[item.type] === item.id;
+            return '<div style="border:1px solid #bbb;background:#fff;padding:8px;text-align:center;">' +
+                '<button class="btn ' + (isWearing ? '' : 'btn-green') + '" style="float:right;padding:2px 6px;font-size:10px;" onclick="equipItem(\'' + item.type + '\', \'' + item.id + '\')">' +
+                (isWearing ? 'Wearing' : 'Wear') + '</button>' +
+                '<div style="font-size:32px;margin:18px 0 8px 0;">' + (icons[item.type] || '📦') + '</div>' +
+                '<div style="font-weight:bold;font-size:11px;">' + item.name + '</div>' +
+                '<div style="color:#666;font-size:9px;">Powstało: ' + item.created + '</div></div>';
+        }).join('') + '</div>';
 }
 
 function equipItem(type, id) {
     currentAvatar[type] = id;
     refreshAvatarPreview();
+    renderOwnedWardrobe(activeAvCat);
 }
 
 async function loadMarket() {
@@ -221,22 +213,18 @@ async function loadMarket() {
     const items = await res.json();
     const owned = me.owned_items || [];
     const box = document.getElementById('market-list');
+    const icons = { face: '😀', shirt: '👕', hat: '🎩' };
 
-    box.innerHTML = items.map(item => {
+    box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;">' + items.map(item => {
         const hasIt = owned.includes(item.id);
-        return `
-        <div class="user-row">
-            <div>
-                <b>${item.name}</b> <span style="background:#e1ecf7;padding:2px 5px;border:1px solid #9ab8db;font-size:10px;">Powstało: ${item.created}</span><br>
-                <small style="color:#444;">${item.desc}</small>
-            </div>
-            <div>
-                ${hasIt
-                    ? '<span style="color:#080;font-weight:bold;">Posiadasz</span>'
-                    : `<button class="btn btn-green" onclick="buyMarketItem('${item.id}')">Odbierz (Za darmo)</button>`}
-            </div>
-        </div>`;
-    }).join('');
+        return '<div style="border:1px solid #aaa;background:#fff;padding:10px;text-align:center;">' +
+            '<div style="font-size:36px;">' + (icons[item.type] || '📦') + '</div>' +
+            '<b>' + item.name + '</b><br>' +
+            '<span style="background:#e1ecf7;padding:2px 5px;border:1px solid #9ab8db;font-size:10px;">Powstało: ' + item.created + '</span><br>' +
+            '<small style="color:#555;display:block;margin:6px 0;">' + item.desc + '</small>' +
+            (hasIt ? '<span style="color:#080;font-weight:bold;">✓ Posiadasz w Szafie</span>' : '<button class="btn btn-green" onclick="buyMarketItem(\'' + item.id + '\')">Odbierz (Za darmo)</button>') +
+            '</div>';
+    }).join('') + '</div>';
 }
 
 async function buyMarketItem(itemId) {
@@ -249,6 +237,5 @@ async function buyMarketItem(itemId) {
     if (data.success) {
         me.owned_items = data.owned;
         loadMarket();
-        alert('Dodano przedmiot do Twojej szafy!');
     }
 }
