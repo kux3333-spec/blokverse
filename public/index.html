@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>BLOKVERSE - Klasyczna Platforma 3D (2009)</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+<div id="page">
+    <div id="top-banner">
+        <div class="brand">BLOK<span>VERSE</span> <small style="font-size:11px;font-weight:normal;">2009</small></div>
+        <div id="account-bar">Sprawdzanie sesji...</div>
+    </div>
+
+    <div id="nav">
+        <div class="nav-item active" data-tab="home">Home</div>
+        <div class="nav-item" data-tab="games">Games</div>
+        <div class="nav-item" data-tab="avatar">Avatar</div>
+        <div class="nav-item" data-tab="friends">Friends</div>
+        <div class="nav-item" data-tab="studio">Studio</div>
+        <div class="nav-item" data-tab="profile">Profile</div>
+        <div class="nav-item" data-tab="settings">Settings</div>
+    </div>
+
+    <div id="content">
+        <div id="auth-box" class="hidden" style="display:flex; gap:15px;">
+            <div class="panel" style="flex:1;">
+                <div class="panel-title">Logowanie (Prawdziwe konto)</div>
+                <div class="panel-body">
+                    <div>Nazwa użytkownika:</div>
+                    <input type="text" id="login-username">
+                    <div>Hasło:</div>
+                    <input type="password" id="login-password"><br>
+                    <button class="btn" onclick="doLogin()">Zaloguj</button>
+                    <div id="login-err" style="color:#c00; margin-top:6px;"></div>
+                </div>
+            </div>
+            <div class="panel" style="flex:1;">
+                <div class="panel-title">Rejestracja nowego gracza</div>
+                <div class="panel-body">
+                    <div>Wybierz nick (3-20 znaków):</div>
+                    <input type="text" id="reg-username">
+                    <div>Hasło (min. 5 znaków):</div>
+                    <input type="password" id="reg-password"><br>
+                    <button class="btn btn-green" onclick="doRegister()">Załóż konto</button>
+                    <div id="reg-err" style="color:#c00; margin-top:6px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="logged-in-area" class="hidden">
+            <div id="view-home" class="tab-content">
+                <div class="panel">
+                    <div class="panel-title">Witaj, <span class="u-name"></span>!</div>
+                    <div class="panel-body">
+                        <p>Twoje konto jest zapisane w bazie PostgreSQL. Sesja jest aktywna.</p>
+                        <button class="btn btn-green" onclick="openTab('friends')">Znajdź prawdziwych graczy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-games" class="tab-content hidden">
+                <div class="panel">
+                    <div class="panel-title">Gry i Serwery Multiplayer</div>
+                    <div class="panel-body">Gotowe do podpięcia silnika 3D i publikacji gier w kolejnych etapach.</div>
+                </div>
+            </div>
+
+            <div id="view-avatar" class="tab-content hidden">
+                <div class="panel">
+                    <div class="panel-title">Edytor Avatara 3D</div>
+                    <div class="panel-body">W Etapie 2 podłączymy tu renderowanie 3D postaci z zapisem do bazy danych.</div>
+                </div>
+            </div>
+
+            <div id="view-friends" class="tab-content hidden">
+                <div class="panel">
+                    <div class="panel-title">Szukaj prawdziwych graczy</div>
+                    <div class="panel-body">
+                        <input type="text" id="search-user-input" placeholder="Wpisz nick gracza...">
+                        <button class="btn" onclick="searchUsers()">Szukaj w bazie</button>
+                        <div id="search-results" style="margin-top:10px;"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-title">Otrzymane zaproszenia do znajomych</div>
+                    <div class="panel-body" id="friend-requests-list">Brak nowych zaproszeń.</div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-title">Twoi Znajomi (Status na żywo)</div>
+                    <div class="panel-body" id="friends-list">Ładowanie znajomych...</div>
+                </div>
+            </div>
+
+            <div id="view-studio" class="tab-content hidden">
+                <div class="panel">
+                    <div class="panel-title">BlokVerse Studio 3D</div>
+                    <div class="panel-body">W Etapach 3–6 uruchomimy tu prawdziwy edytor 3D (Three.js + Studs + Lua + Fizyka RPG).</div>
+                </div>
+            </div>
+
+            <div id="view-profile" class="tab-content hidden">
+                <div class="panel">
+                    <div class="panel-title">Profil: <span class="u-name"></span></div>
+                    <div class="panel-body">
+                        <p><b>ID w bazie:</b> #<span id="u-id"></span></p>
+                        <p><b>Data rejestracji:</b> <span id="u-date"></span></p>
+                        <p><b>Opis:</b> <span id="u-blurb"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-settings" class="tab-content hidden">
+                <div class="panel">
+                    <div class="panel-title">Zmiana hasła</div>
+                    <div class="panel-body">
+                        <div>Obecne hasło:</div>
+                        <input type="password" id="old-pass">
+                        <div>Nowe hasło:</div>
+                        <input type="password" id="new-pass"><br>
+                        <button class="btn" onclick="changePass()">Zapisz nowe hasło</button>
+                        <div id="pass-status" style="margin-top:6px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+let socket = null;
+let me = null;
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => openTab(btn.dataset.tab));
+});
+
+function openTab(tab) {
+    if (!me) return;
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.tab-content').forEach(v => v.classList.add('hidden'));
+    document.getElementById('view-' + tab).classList.remove('hidden');
+    if (tab === 'friends') loadFriends();
+}
+
+async function initSession() {
+    const res = await fetch('/api/me');
+    const data = await res.json();
+    const bar = document.getElementById('account-bar');
+
+    if (data.loggedIn) {
+        me = data.user;
+        bar.innerHTML = 'Zalogowany: <b>' + me.username + '</b> | <a href="#" onclick="doLogout()" style="color:#ffcccc;">Wyloguj</a>';
+        document.getElementById('auth-box').classList.add('hidden');
+        document.getElementById('logged-in-area').classList.remove('hidden');
+
+        document.querySelectorAll('.u-name').forEach(e => e.textContent = me.username);
+        document.getElementById('u-id').textContent = me.id;
+        document.getElementById('u-date').textContent = new Date(me.created_at).toLocaleString();
+        document.getElementById('u-blurb').textContent = me.blurb;
+
+        if (!socket) {
+            socket = io();
+            socket.on('presence_update', () => {
+                if (!document.getElementById('view-friends').classList.contains('hidden')) loadFriends();
+            });
+        }
+    } else {
+        me = null;
+        bar.textContent = 'Gość (Niezalogowany)';
+        document.getElementById('auth-box').classList.remove('hidden');
+        document.getElementById('logged-in-area').classList.add('hidden');
+    }
+}
+
+async function doRegister() {
+    const username = document.getElementById('reg-username').value;
+    const password = document.getElementById('reg-password').value;
+    const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (data.error) document.getElementById('reg-err').textContent = data.error;
+    else initSession();
+}
+
+async function doLogin() {
+    const username = document.getElementById('login-username').value;
+    const password = document.getElementById('login-password').value;
+    const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (data.error) document.getElementById('login-err').textContent = data.error;
+    else initSession();
+}
+
+async function doLogout() {
+    await fetch('/api/logout', { method: 'POST' });
+    if (socket) { socket.disconnect(); socket = null; }
+    initSession();
+}
+
+async function changePass() {
+    const oldPassword = document.getElementById('old-pass').value;
+    const newPassword = document.getElementById('new-pass').value;
+    const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPassword, newPassword })
+    });
+    const data = await res.json();
+    const el = document.getElementById('pass-status');
+    el.style.color = data.error ? '#c00' : '#080';
+    el.textContent = data.error || data.message;
+}
+
+async function searchUsers() {
+    const q = document.getElementById('search-user-input').value;
+    const res = await fetch('/api/users/search?q=' + encodeURIComponent(q));
+    const users = await res.json();
+    const box = document.getElementById('search-results');
+    if (users.length === 0) {
+        box.innerHTML = 'Nie znaleziono graczy.';
+        return;
+    }
+    box.innerHTML = users.map(u => 
+        '<div class="user-row"><div><span class="status-dot ' + (u.online ? 'online' : 'offline') + '"></span><b>' + u.username + '</b></div>' +
+        '<button class="btn btn-green" onclick="sendFriendReq(' + u.id + ')">Wyślij zaproszenie</button></div>'
+    ).join('');
+}
+
+async function sendFriendReq(targetId) {
+    const res = await fetch('/api/friends/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetId })
+    });
+    const data = await res.json();
+    alert(data.error ? data.error : 'Zaproszenie wysłane!');
+}
+
+async function loadFriends() {
+    const res = await fetch('/api/friends');
+    const data = await res.json();
+
+    const reqBox = document.getElementById('friend-requests-list');
+    reqBox.innerHTML = data.requests.length === 0 ? 'Brak oczekujących zaproszeń.' : data.requests.map(r => 
+        '<div class="user-row"><div><b>' + r.username + '</b> chce dodać Cię do znajomych</div><div>' +
+        '<button class="btn btn-green" onclick="respondReq(' + r.request_id + ', \'accept\')">Akceptuj</button> ' +
+        '<button class="btn btn-red" onclick="respondReq(' + r.request_id + ', \'decline\')">Odrzuć</button></div></div>'
+    ).join('');
+
+    const frBox = document.getElementById('friends-list');
+    frBox.innerHTML = data.friends.length === 0 ? 'Nie masz jeszcze znajomych.' : data.friends.map(f => 
+        '<div class="user-row"><div><span class="status-dot ' + (f.online ? 'online' : 'offline') + '"></span><b>' + f.username + '</b> (' + (f.online ? 'Online' : 'Offline') + ')</div></div>'
+    ).join('');
+}
+
+async function respondReq(requestId, action) {
+    await fetch('/api/friends/respond', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId, action })
+    });
+    loadFriends();
+}
+
+initSession();
+</script>
+</body>
+</html>
