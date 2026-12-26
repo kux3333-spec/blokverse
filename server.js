@@ -18,19 +18,25 @@ const pool = new Pool({
 });
 
 const MARKET_ITEMS = [
-    { id: 'face_classic', name: 'Klasyczny Uśmiech', type: 'face', created: '2008-05-12', desc: 'Oryginalna buźka z 2008 roku' },
-    { id: 'face_epic', name: 'Epicka Twarz (:D)', type: 'face', created: '2009-02-18', desc: 'Szeroki uśmiech weterana' },
-    { id: 'face_cool', name: 'Okulary Przeciwsłoneczne', type: 'face', created: '2009-07-04', desc: 'Stylówa na lato 2009' },
-    { id: 'face_angry', name: 'Groźny Wojownik', type: 'face', created: '2009-10-31', desc: 'Gotowy na bitwę RPG' },
-    { id: 'shirt_none', name: 'Brak Koszulki (Goły Tors)', type: 'shirt', created: '2008-01-01', desc: 'Klasyczny kolorowy tors' },
-    { id: 'shirt_blox', name: 'Koszulka BLOKVERSE 2009', type: 'shirt', created: '2009-01-15', desc: 'Oficjalny T-Shirt platformy' },
-    { id: 'shirt_noob', name: 'Strój Klasycznego Nooba', type: 'shirt', created: '2008-08-20', desc: 'Niebieski tors z emblematem' },
-    { id: 'shirt_admin', name: 'Bluza Buildera / Admina', type: 'shirt', created: '2009-04-01', desc: 'Czarna bluza twórcy gier' },
-    { id: 'hat_none', name: 'Brak Czapki', type: 'hat', created: '2008-01-01', desc: 'Odkryta żółta głowa' },
-    { id: 'hat_red_cap', name: 'Czerwona Czapka z Daszkiem', type: 'hat', created: '2008-06-10', desc: 'Legendarna czapka z daszkiem' },
-    { id: 'hat_tophat', name: 'Czarny Cylinder Dżentelmena', type: 'hat', created: '2009-03-22', desc: 'Elegancki wysoki cylinder' },
-    { id: 'hat_crown', name: 'Złota Korona Króla', type: 'hat', created: '2009-11-11', desc: 'Korona dla najlepszych budowniczych' }
+    { id: 'face_classic', name: 'Klasyczny Uśmiech', type: 'face', created: '2026-01-10', desc: 'Podstawowy wyraz twarzy Blokverse' },
+    { id: 'face_epic', name: 'Szeroki Uśmiech (:D)', type: 'face', created: '2026-02-14', desc: 'Radosna twarz odkrywcy' },
+    { id: 'face_cool', name: 'Ciemne Okulary', type: 'face', created: '2026-03-05', desc: 'Stylowe okulary przeciwsłoneczne' },
+    { id: 'face_angry', name: 'Bojowe Spojrzenie', type: 'face', created: '2026-04-12', desc: 'Gotowy na bitwę RPG' },
+    { id: 'shirt_none', name: 'Standardowy Tors', type: 'shirt', created: '2026-01-01', desc: 'Czysty kolor torsu' },
+    { id: 'shirt_blox', name: 'Koszulka Blokverse Green', type: 'shirt', created: '2026-01-20', desc: 'Oficjalna koszulka z logo B' },
+    { id: 'shirt_cyber', name: 'Pancerz Neonowy', type: 'shirt', created: '2026-03-18', desc: 'Futurystyczny strój budowniczego' },
+    { id: 'shirt_admin', name: 'Bluza Twórcy', type: 'shirt', created: '2026-05-01', desc: 'Czarna bluza z zielonym obrysem' },
+    { id: 'hat_none', name: 'Brak Nakrycia Głowy', type: 'hat', created: '2026-01-01', desc: 'Odkryta głowa' },
+    { id: 'hat_green_cap', name: 'Zielona Czapka Blokverse', type: 'hat', created: '2026-02-02', desc: 'Czapka z daszkiem w barwach platformy' },
+    { id: 'hat_tophat', name: 'Czarny Cylinder', type: 'hat', created: '2026-03-22', desc: 'Elegancki wysoki cylinder' },
+    { id: 'hat_crown', name: 'Szmaragdowa Korona', type: 'hat', created: '2026-06-15', desc: 'Korona dla najlepszych twórców' }
 ];
+
+const DEFAULT_AVATAR = {
+    head: '#f2c98a', torso: '#2ecc71', leftArm: '#f2c98a',
+    rightArm: '#f2c98a', leftLeg: '#2c3e50', rightLeg: '#2c3e50',
+    hat: 'hat_green_cap', face: 'face_classic', shirt: 'shirt_none'
+};
 
 async function initDB() {
     await pool.query(`
@@ -38,12 +44,12 @@ async function initDB() {
             id SERIAL PRIMARY KEY,
             username VARCHAR(32) UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
-            blurb TEXT DEFAULT 'Cześć! Gram na klasycznej platformie 2009!',
-            avatar_data JSONB DEFAULT '{"head":"#f5cd30","torso":"#c4281c","leftArm":"#f5cd30","rightArm":"#f5cd30","leftLeg":"#1b2a35","rightLeg":"#1b2a35","hat":"hat_red_cap","face":"face_classic","shirt":"shirt_none"}',
-            owned_items JSONB DEFAULT '["face_classic","shirt_none","hat_none","hat_red_cap"]',
+            blurb TEXT DEFAULT 'Gram na Blokverse!',
+            avatar_data JSONB DEFAULT '${JSON.stringify(DEFAULT_AVATAR)}',
+            owned_items JSONB DEFAULT '["face_classic","shirt_none","hat_none","hat_green_cap"]',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
-        ALTER TABLE users ADD COLUMN IF NOT EXISTS owned_items JSONB DEFAULT '["face_classic","shirt_none","hat_none","hat_red_cap"]';
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS owned_items JSONB DEFAULT '["face_classic","shirt_none","hat_none","hat_green_cap"]';
 
         CREATE TABLE IF NOT EXISTS friendships (
             id SERIAL PRIMARY KEY,
@@ -76,29 +82,25 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/libs', express.static(path.join(__dirname, 'node_modules')));
 
 app.get('/download/studio', (req, res) => {
-    const host = req.protocol + '://' + req.get('host');
-    const hta = '<html><head><title>BlokVerse Studio 2009</title>' +
-        '<HTA:APPLICATION ID="BVStudio" APPLICATIONNAME="BlokVerse Studio" BORDER="thick" CAPTION="yes" MAXIMIZEBUTTON="yes" MINIMIZEBUTTON="yes" SYSMENU="yes" WINDOWSTATE="maximize" />' +
-        '</head><body style="margin:0;overflow:hidden;"><iframe src="' + host + '/?app=studio" style="width:100vw;height:100vh;border:none;"></iframe></body></html>';
-    res.setHeader('Content-Disposition', 'attachment; filename="BlokVerseStudio2009.hta"');
-    res.setHeader('Content-Type', 'application/hta');
-    res.send(hta);
+    const url = 'https://' + req.get('host') + '/?mode=studio';
+    const bat = '@echo off\r\ntitle Blokverse Studio\r\nstart "" msedge --app="' + url + '" --start-maximized 2>nul || start "" chrome --app="' + url + '" --start-maximized 2>nul || start "" "' + url + '"\r\nexit';
+    res.setHeader('Content-Disposition', 'attachment; filename="BlokverseStudio.bat"');
+    res.setHeader('Content-Type', 'application/bat');
+    res.send(bat);
 });
 
 app.get('/download/client', (req, res) => {
-    const host = req.protocol + '://' + req.get('host');
     const gameId = req.query.gameId || '';
-    const hta = '<html><head><title>BlokVerse Player 2009</title>' +
-        '<HTA:APPLICATION ID="BVPlayer" APPLICATIONNAME="BlokVerse Player" BORDER="thick" CAPTION="yes" MAXIMIZEBUTTON="yes" MINIMIZEBUTTON="yes" SYSMENU="yes" WINDOWSTATE="maximize" />' +
-        '</head><body style="margin:0;overflow:hidden;"><iframe src="' + host + '/?app=client&gameId=' + gameId + '" style="width:100vw;height:100vh;border:none;"></iframe></body></html>';
-    res.setHeader('Content-Disposition', 'attachment; filename="BlokVersePlayer2009.hta"');
-    res.setHeader('Content-Type', 'application/hta');
-    res.send(hta);
+    const url = 'https://' + req.get('host') + '/?mode=client&gameId=' + gameId;
+    const bat = '@echo off\r\ntitle Blokverse Player\r\nstart "" msedge --app="' + url + '" --start-maximized 2>nul || start "" chrome --app="' + url + '" --start-maximized 2>nul || start "" "' + url + '"\r\nexit';
+    res.setHeader('Content-Disposition', 'attachment; filename="BlokversePlayer.bat"');
+    res.setHeader('Content-Type', 'application/bat');
+    res.send(bat);
 });
 
 const sessionMiddleware = session({
     store: new pgSession({ pool, tableName: 'session' }),
-    secret: process.env.SESSION_SECRET || 'klucz_sesji_2009',
+    secret: process.env.SESSION_SECRET || 'blokverse_secret_key',
     resave: false,
     saveUninitialized: false,
     cookie: { maxAge: 30 * 24 * 60 * 60 * 1000 }
@@ -126,7 +128,7 @@ io.on('connection', (socket) => {
         socket.currentGameRoom = roomName;
         socket.currentGameId = gameId;
 
-        let avatar = { head: '#f5cd30', torso: '#c4281c', leftArm: '#f5cd30', rightArm: '#f5cd30', leftLeg: '#1b2a35', rightLeg: '#1b2a35', hat: 'hat_red_cap', face: 'face_classic', shirt: 'shirt_none' };
+        let avatar = { ...DEFAULT_AVATAR };
         if (userId) {
             const res = await pool.query('SELECT avatar_data FROM users WHERE id = $1', [userId]);
             if (res.rows.length && res.rows[0].avatar_data) avatar = res.rows[0].avatar_data;
@@ -134,7 +136,7 @@ io.on('connection', (socket) => {
 
         if (!gameRooms.has(gameId)) gameRooms.set(gameId, new Map());
         const roomPlayers = gameRooms.get(gameId);
-        const playerInfo = { id: socket.id, username: username || 'Gość', x: 0, y: 2, z: 0, rotY: 0, avatar };
+        const playerInfo = { id: socket.id, username: username || 'Gracz', x: 0, y: 2, z: 0, rotY: 0, avatar };
         roomPlayers.set(socket.id, playerInfo);
 
         socket.emit('room_players', Array.from(roomPlayers.values()));
@@ -189,7 +191,7 @@ app.post('/api/register', async (req, res) => {
     }
     try {
         const hash = await bcrypt.hash(password, 10);
-        const result = await pool.query('INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username', [username, hash]);
+        const result = await pool.query('INSERT INTO users (username, password_hash, avatar_data) VALUES ($1, $2, $3) RETURNING id, username', [username, hash, JSON.stringify(DEFAULT_AVATAR)]);
         req.session.userId = result.rows[0].id;
         req.session.username = result.rows[0].username;
         res.json({ success: true });
@@ -307,4 +309,4 @@ app.get('/api/games/:id', async (req, res) => {
     res.json(result.rows[0]);
 });
 
-server.listen(PORT, () => console.log('Serwer działa na porcie ' + PORT));
+server.listen(PORT, () => console.log('Blokverse uruchomiony na porcie ' + PORT));
