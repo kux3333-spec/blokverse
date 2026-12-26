@@ -1,0 +1,85 @@
+body {
+    margin: 0;
+    background-color: #d8d8d8;
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 12px;
+    color: #222;
+}
+#page {
+    width: 960px;
+    margin: 10px auto;
+    background: #fff;
+    border: 1px solid #888;
+}
+#top-banner {
+    background: linear-gradient(to bottom, #3a6ea5 0%, #1d426e 100%);
+    color: #fff;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #102845;
+}
+.brand { font-size: 24px; font-weight: bold; text-shadow: 2px 2px 0 #0d213a; }
+.brand span { color: #ff3b3b; }
+#nav {
+    background: #5582bf;
+    border-bottom: 2px solid #2b4c7a;
+    display: flex;
+}
+.nav-item {
+    color: #fff;
+    padding: 8px 14px;
+    font-weight: bold;
+    cursor: pointer;
+    border-right: 1px solid #416ba3;
+}
+.nav-item:hover, .nav-item.active { background: #2b4c7a; }
+#content { padding: 15px; min-height: 480px; }
+.panel { border: 1px solid #a0a0a0; background: #f5f5f5; margin-bottom: 14px; }
+.panel-title {
+    background: linear-gradient(to bottom, #6d95cb 0%, #446ca1 100%);
+    color: #fff;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-bottom: 1px solid #31507a;
+}
+.panel-body { padding: 12px; }
+input[type="text"], input[type="password"] {
+    border: 1px solid #777;
+    padding: 5px;
+    width: 220px;
+    margin: 4px 0 10px 0;
+    font-family: Verdana, sans-serif;
+}
+.btn {
+    background: linear-gradient(to bottom, #4b82c8 0%, #2a548c 100%);
+    border: 1px solid #1c3a63;
+    color: #fff;
+    font-weight: bold;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+}
+.btn-green {
+    background: linear-gradient(to bottom, #5cb85c 0%, #398439 100%);
+    border: 1px solid #255625;
+}
+.btn-red {
+    background: linear-gradient(to bottom, #d9534f 0%, #ac2925 100%);
+    border: 1px solid #761c19;
+}
+.hidden { display: none !important; }
+.status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.online { background: #2ecc71; border: 1px solid #1e8449; }
+.offline { background: #95a5a6; border: 1px solid #7f8c8d; }
+.user-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #ccc;
+    margin-bottom: 6px;
+}
