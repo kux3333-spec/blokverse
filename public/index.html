@@ -83,7 +83,7 @@
                     <div id="game-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 46px);"></div>
                 </div>
             </div>
-            <div id="view-market" class="tab-content hidden"><div class="card"><div class="card-title">Katalog Przedmiotów Blokverse</div><div id="market-list">Ładowanie...</div></div></div>
+            <div id="view-market" class="tab-content hidden"><div class="card"><div class="card-title">Katalog Przedmiotów Blokverse (Podgląd 3D)</div><div id="market-list">Ładowanie...</div></div></div>
             <div id="view-avatar" class="tab-content hidden">
                 <div style="display:flex;gap:20px;align-items:flex-start;">
                     <div class="card" style="width:300px;text-align:center;">
@@ -94,12 +94,10 @@
                     <div style="flex:1;">
                         <div class="card"><div class="card-title">Twoja Szafa</div><div id="wardrobe-items"></div></div>
                         <div class="card">
-                            <div class="card-title">Kolory Postaci i Paleta Ubrań</div>
-                            <div style="margin-bottom:12px;display:flex;gap:18px;">
-                                <label>Głowa: <input type="color" id="col-head" onchange="refreshAvatarPreview()"></label>
-                                <label>Lewa Ręka: <input type="color" id="col-larm" onchange="refreshAvatarPreview()"></label>
-                                <label>Prawa Ręka: <input type="color" id="col-rarm" onchange="refreshAvatarPreview()"></label>
-                            </div>
+                            <div class="card-title">Paleta Kolorów Postaci i Ubrań</div>
+                            <div style="margin-bottom:8px;"><b>Głowa:</b> <div id="palette-head" style="margin-top:4px;"></div></div>
+                            <div style="margin-bottom:8px;"><b>Lewa Ręka:</b> <div id="palette-leftArm" style="margin-top:4px;"></div></div>
+                            <div style="margin-bottom:8px;"><b>Prawa Ręka:</b> <div id="palette-rightArm" style="margin-top:4px;"></div></div>
                             <div style="margin-bottom:8px;"><b>Koszulka (Tors):</b> <div id="palette-torso" style="margin-top:4px;"></div></div>
                             <div style="margin-bottom:8px;"><b>Lewa Nogawka:</b> <div id="palette-leftLeg" style="margin-top:4px;"></div></div>
                             <div><b>Prawa Nogawka:</b> <div id="palette-rightLeg" style="margin-top:4px;"></div></div>
@@ -154,11 +152,12 @@
                     <button class="btn" onclick="addPart({shape:'Cylinder'})">+ Cylinder</button>
                     <button class="btn" onclick="addPart({shape:'Sphere'})">+ Sphere</button>
                     <button class="btn" onclick="addPart({shape:'Wedge'})">+ Wedge</button>
+                    <button class="btn" onclick="addNewScript()">+ Script</button>
                     <button class="btn" onclick="undoStudio()">Cofnij</button>
-                    <button class="btn btn-green" onclick="enterPlayMode()">Testuj</button>
+                    <button class="btn btn-green" onclick="enterPlayMode()">Play Test</button>
                     <button class="btn btn-red" onclick="stopPlayMode()">Stop</button>
                     <div style="margin-left:auto;display:flex;gap:8px;">
-                        <input type="text" id="studio-game-title" placeholder="Nazwa gry..." style="width:190px;padding:6px;">
+                        <input type="text" id="studio-game-title" placeholder="Nazwa gry..." style="width:180px;padding:6px;">
                         <button class="btn btn-green" onclick="publishGameToServer()">Opublikuj</button>
                     </div>
                 </div>
@@ -167,7 +166,7 @@
                         <div id="studio-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 190px);background:#87ceeb;"></div>
                         <div style="height:140px;background:#161522;border-top:1px solid #2d2b42;display:flex;gap:10px;padding:8px;">
                             <div style="flex:1;display:flex;flex-direction:column;">
-                                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-weight:bold;color:#00e676;">Skrypt Lua</span><button class="btn" style="padding:3px 10px;" onclick="runLuaScript()">Uruchom</button></div>
+                                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-weight:bold;color:#00e676;">Skrypt Lua (PPM = obrót kamery, WSAD+Q/E = lot)</span><button class="btn" style="padding:3px 10px;" onclick="runLuaScript()">Uruchom</button></div>
                                 <textarea id="lua-editor" style="flex:1;font-family:monospace;font-size:12px;">print("Blokverse Studio!")</textarea>
                             </div>
                             <div style="width:300px;display:flex;flex-direction:column;">
@@ -176,9 +175,9 @@
                             </div>
                         </div>
                     </div>
-                    <div style="width:260px;background:#181724;border-left:1px solid #2d2b42;display:flex;flex-direction:column;">
+                    <div style="width:270px;background:#181724;border-left:1px solid #2d2b42;display:flex;flex-direction:column;">
                         <div style="padding:8px;font-weight:bold;background:#201e30;">Explorer</div>
-                        <div id="explorer-list" style="height:200px;overflow-y:auto;padding:8px;"></div>
+                        <div id="explorer-list" style="height:230px;overflow-y:auto;padding:8px;"></div>
                         <div style="padding:8px;font-weight:bold;background:#201e30;">Properties</div>
                         <div id="inspector-fields" style="flex:1;overflow-y:auto;padding:10px;"></div>
                     </div>
@@ -210,11 +209,7 @@ let socket = null, me = null;
 const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.className = c; if (txt !== undefined) n.textContent = txt; return n; };
 document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 
-function quickSearchTop() {
-    const v = document.getElementById('search-bar-top').value.trim();
-    if (!v) return;
-    openTab('friends'); document.getElementById('search-user-input').value = v; searchUsers();
-}
+function quickSearchTop() { const v = document.getElementById('search-bar-top').value.trim(); if (!v) return; openTab('friends'); document.getElementById('search-user-input').value = v; searchUsers(); }
 
 function openTab(tab) {
     if (!me) return;
@@ -246,11 +241,7 @@ async function loadHomeFriendsStrip() {
     const s = document.getElementById('home-friends-strip'); s.innerHTML = '';
     if (!data.friends?.length) { s.textContent = 'Brak znajomych.'; return; }
     s.appendChild(el('span', '', 'Friends (' + data.friends.length + '): '));
-    data.friends.forEach(f => {
-        const p = el('span', '', f.username);
-        p.style.cssText = 'cursor:pointer;background:#1b1a29;border:1px solid #2f2d47;padding:4px 10px;border-radius:14px;color:#fff;';
-        p.onclick = () => openUserProfile(f.id); s.appendChild(p);
-    });
+    data.friends.forEach(f => { const p = el('span', '', f.username); p.style.cssText = 'cursor:pointer;background:#1b1a29;border:1px solid #2f2d47;padding:4px 10px;border-radius:14px;color:#fff;'; p.onclick = () => openUserProfile(f.id); s.appendChild(p); });
 }
 
 async function openUserProfile(userId) {
@@ -298,7 +289,7 @@ async function initSession() {
     }
     const p = new URLSearchParams(window.location.search), lp = p.get('launch') || '';
     if (p.get('mode') === 'studio' || lp.includes('studio')) openTab('studio');
-    else if (p.get('mode') === 'client' || lp.includes('play')) { openTab('games'); const gid = p.get('gameId') || (lp.match(/play\/(\d+)/) || [])[1]; if (gid) joinMultiplayerGame(gid); }
+    else if (p.get('mode') === 'client' || lp.includes('play')) { openTab('games'); const mPlay = lp.match(/play\/(\d+)/); const gid = p.get('gameId') || (mPlay ? mPlay[1] : ''); if (gid) joinMultiplayerGame(gid); }
     else openTab('home');
 }
 
@@ -329,7 +320,14 @@ async function joinMultiplayerGame(gameId) {
     initEngine3D('game-canvas-wrap'); loadSceneFromData(game.scene_data); enterPlayMode(); runLuaScript(); socket.emit('join_game', { gameId: game.id });
 }
 
-function exitMultiplayerGame() { stopPlayMode(); currentGameId = null; document.getElementById('active-game-box').classList.add('hidden'); document.getElementById('games-list-panel').classList.remove('hidden'); loadGamesCatalog('games-catalog'); }
+function exitMultiplayerGame() {
+    try { stopPlayMode(); } catch(e) {}
+    currentGameId = null;
+    document.getElementById('active-game-box').classList.add('hidden');
+    document.getElementById('games-list-panel').classList.remove('hidden');
+    loadGamesCatalog('games-catalog');
+}
+
 async function saveMyBlurb() { const d = await (await fetch('/api/profile/blurb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ blurb: document.getElementById('my-blurb-input').value }) })).json(); if (d.success) { me.blurb = d.blurb; document.getElementById('blurb-status').textContent = 'Zapisano!'; } }
 async function doRegister() { const d = await (await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('reg-username').value, password: document.getElementById('reg-password').value }) })).json(); if (d.error) document.getElementById('reg-err').textContent = d.error; else initSession(); }
 async function doLogin() { const d = await (await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('login-username').value, password: document.getElementById('login-password').value }) })).json(); if (d.error) document.getElementById('login-err').textContent = d.error; else initSession(); }
@@ -339,12 +337,7 @@ async function searchUsers() {
     const users = await (await fetch('/api/users/search?q=' + encodeURIComponent(document.getElementById('search-user-input').value))).json();
     const box = document.getElementById('search-results'); box.innerHTML = '';
     if (!users.length) { box.textContent = 'Brak wyników.'; return; }
-    users.forEach(u => {
-        const r = el('div', 'user-row'), btns = el('div');
-        const pb = el('button', 'btn', 'Profil'); pb.onclick = () => openUserProfile(u.id);
-        const ab = el('button', 'btn btn-green', 'Dodaj'); ab.style.marginLeft = '6px'; ab.onclick = () => sendFriendReq(u.id);
-        btns.append(pb, ab); r.append(el('span', '', u.username), btns); box.appendChild(r);
-    });
+    users.forEach(u => { const r = el('div', 'user-row'), btns = el('div'), pb = el('button', 'btn', 'Profil'), ab = el('button', 'btn btn-green', 'Dodaj'); pb.onclick = () => openUserProfile(u.id); ab.style.marginLeft = '6px'; ab.onclick = () => sendFriendReq(u.id); btns.append(pb, ab); r.append(el('span', '', u.username), btns); box.appendChild(r); });
 }
 async function sendFriendReq(targetId) { const d = await (await fetch('/api/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetId }) })).json(); alert(d.error || 'Wysłano!'); }
 async function loadFriends() {
