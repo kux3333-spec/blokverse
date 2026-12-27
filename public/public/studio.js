@@ -37,16 +37,15 @@ function initTextures() {
     sctx.beginPath(); sctx.moveTo(128, 36); sctx.lineTo(128, 220); sctx.moveTo(36, 128); sctx.lineTo(220, 128); sctx.stroke();
     spawnTex = new THREE.CanvasTexture(sc);
 }
-
 function resizeEngine3D() {
-    if (!renderer || !camera || !activeCanvasWrapId) return;
-    const wrap = document.getElementById(activeCanvasWrapId);
-    if (!wrap) return;
-    const w = wrap.clientWidth || window.innerWidth;
-    const h = wrap.clientHeight || (window.innerHeight - 60);
+    if (!renderer || !camera) return;
+    const wrap = activeCanvasWrapId ? document.getElementById(activeCanvasWrapId) : null;
+    const w = (wrap && wrap.clientWidth > 50) ? wrap.clientWidth : window.innerWidth;
+    const h = (wrap && wrap.clientHeight > 50) ? wrap.clientHeight : (window.innerHeight - 46);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    renderer.domElement.style.display = 'block';
 }
 window.addEventListener('resize', resizeEngine3D);
 
@@ -93,7 +92,8 @@ function initEngine3D(canvasContainerId) {
     }
     wrap.innerHTML = '';
     wrap.appendChild(renderer.domElement);
-    setTimeout(resizeEngine3D, 50);
+    resizeEngine3D();
+    setTimeout(resizeEngine3D, 80);
 }
 function onMouseDown3D(e) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -141,7 +141,6 @@ function onMouseMove3D(e) {
         }
     }
 }
-
 function makePartGeometry(shape) {
     if (shape === 'Cylinder') return new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
     if (shape === 'Sphere') return new THREE.SphereGeometry(0.5, 16, 16);
@@ -256,7 +255,6 @@ function deleteSelected() {
 }
 function saveUndo() { const snap = parts.map(({ mesh, ...rest }) => ({ ...rest })); undoStack.push(JSON.stringify(snap)); if (undoStack.length > 20) undoStack.shift(); }
 function undoStudio() { if (!undoStack.length) return; loadSceneFromData({ parts: JSON.parse(undoStack.pop()) }); }
-
 function refreshExplorer() {
     const list = document.getElementById('explorer-list');
     if (!list) return;
@@ -289,11 +287,20 @@ function loadDefaultMap() {
 function loadSceneFromData(sceneData) {
     parts.forEach(p => scene.remove(p.mesh));
     parts = [];
-    (sceneData.parts || []).forEach(p => addPart(p));
-    if (sceneData.scripts) studioScripts = sceneData.scripts;
-    if (sceneData.luaCode && document.getElementById('lua-editor')) document.getElementById('lua-editor').value = sceneData.luaCode;
+    const list = (sceneData && Array.isArray(sceneData.parts) && sceneData.parts.length > 0) ? sceneData.parts : [
+        { name: 'Baseplate', shape: 'Block', x: 0, y: -0.5, z: 0, sx: 100, sy: 1, sz: 100, color: '#2e7d32', studs: true, anchored: true, destructible: false },
+        { name: 'SpawnLocation', shape: 'Block', x: 0, y: 0.25, z: 0, sx: 6, sy: 0.5, sz: 6, color: '#9aa0a6', studs: false, isSpawn: true, anchored: true, destructible: false },
+        { name: 'ObbyStep1', shape: 'Block', x: 0, y: 1.5, z: -13, sx: 6, sy: 1, sz: 6, color: '#e53935', studs: true, anchored: true, destructible: false },
+        { name: 'ObbyStep2', shape: 'Block', x: 4, y: 3.0, z: -22, sx: 5, sy: 1, sz: 5, color: '#fdd835', studs: true, anchored: true, destructible: false },
+        { name: 'ObbyStep3', shape: 'Block', x: -3, y: 4.5, z: -31, sx: 5, sy: 1, sz: 5, color: '#1e88e5', studs: true, anchored: true, destructible: false },
+        { name: 'FinishPlatform', shape: 'Block', x: 0, y: 6.0, z: -42, sx: 14, sy: 1, sz: 14, color: '#00e676', studs: true, anchored: true, destructible: false }
+    ];
+    list.forEach(p => addPart(p));
+    if (sceneData && sceneData.scripts) studioScripts = sceneData.scripts;
+    if (sceneData && sceneData.luaCode && document.getElementById('lua-editor')) document.getElementById('lua-editor').value = sceneData.luaCode;
     undoStack = [];
     selectObject(null);
+    resizeEngine3D();
 }
 function runLuaScript() {
     const logEl = document.getElementById('lua-console');
@@ -318,6 +325,7 @@ function runLuaScript() {
 
 function enterPlayMode() {
     isPlayMode = true;
+    resizeEngine3D();
     const spawn = parts.find(p => p.isSpawn) || { x: 0, y: 0.5, z: 0 };
     if (localPlayerMesh) scene.remove(localPlayerMesh);
     localPlayerMesh = buildBlockyCharacter(me?.avatar_data || currentAvatar);
