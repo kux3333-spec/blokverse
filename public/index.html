@@ -52,9 +52,9 @@
                     <div class="hero-banner" style="flex:2;margin-bottom:0;">
                         <div>
                             <h1 style="font-size:26px;margin-bottom:6px;">Blokverse Platform</h1>
-                            <p style="color:#b8d8c0;margin-bottom:14px;">Graj w klasyczne Obby ze Studs lub pobierz Blokverse Studio na komputer.</p>
+                            <p style="color:#b8d8c0;margin-bottom:14px;">Graj w klasyczne Obby ze Studs lub otwórz Blokverse Studio.</p>
                             <button class="btn btn-green" onclick="openTab('games')">Przeglądaj Gry</button>
-                            <button class="btn" onclick="openTab('download')">Pobierz Studio na PC</button>
+                            <button class="btn" onclick="openTab('download')">Pobierz Aplikację</button>
                         </div>
                     </div>
                     <div class="card" style="flex:1;margin-bottom:0;background:linear-gradient(135deg,#231f3a,#161524);border-color:#5e4b8b;">
@@ -75,12 +75,12 @@
             <div id="view-games" class="tab-content hidden" style="height:100%;">
                 <div id="games-list-panel" class="card"><div class="card-title">Wszystkie Opublikowane Gry</div><div id="games-catalog">Ładowanie...</div></div>
                 <div id="active-game-box" class="hidden" style="height:100vh;width:100vw;position:fixed;top:0;left:0;z-index:998;background:#87ceeb;display:flex;flex-direction:column;">
-                    <div style="background:#181724;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d2b42;">
+                    <div style="background:#181724;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d2b42;height:48px;">
                         <span id="playing-game-title" style="font-weight:bold;">Gra Multiplayer</span>
                         <span style="color:#aaa;font-size:12px;">WSAD = Ruch | Spacja = Skok | PPM + Mysz = Obrót kamery | LPM = Strzał RPG</span>
                         <button class="btn btn-red" onclick="exitMultiplayerGame()">Opuść grę</button>
                     </div>
-                    <div id="game-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 46px);"></div>
+                    <div id="game-canvas-wrap" style="flex:1;width:100vw;height:calc(100vh - 48px);min-height:calc(100vh - 48px);position:relative;overflow:hidden;"></div>
                 </div>
             </div>
             <div id="view-market" class="tab-content hidden"><div class="card"><div class="card-title">Katalog Przedmiotów Blokverse (Podgląd 3D)</div><div id="market-list">Ładowanie...</div></div></div>
@@ -138,10 +138,10 @@
             <div id="view-download" class="tab-content hidden">
                 <div class="card" style="max-width:720px;margin:20px auto;">
                     <div class="card-title">Download Blokverse (Windows)</div>
-                    <p style="color:#b4b2c7;margin-bottom:18px;">Pobierz i uruchom raz <b>Blokverse Studio</b> lub <b>Blokverse Player</b>, aby zarejestrować aplikację w systemie Windows.</p>
+                    <p style="color:#b4b2c7;margin-bottom:18px;">Uruchom <b>Blokverse Studio</b> bezpośrednio lub zainstaluj aplikację na Windows.</p>
                     <div style="display:flex;gap:14px;">
-                        <a href="/download/studio" class="btn btn-green" style="flex:1;text-align:center;padding:14px;">Pobierz Blokverse Studio</a>
-                        <a href="/download/client" class="btn" style="flex:1;text-align:center;padding:14px;">Pobierz Blokverse Player</a>
+                        <button class="btn btn-green" style="flex:1;padding:14px;" onclick="openTab('studio')">Otwórz Blokverse Studio</button>
+                        <a href="/download/client" class="btn" style="flex:1;text-align:center;padding:14px;">Pobierz Launcher</a>
                     </div>
                 </div>
             </div>
@@ -163,7 +163,7 @@
                 </div>
                 <div style="display:flex;flex:1;overflow:hidden;">
                     <div style="flex:1;display:flex;flex-direction:column;">
-                        <div id="studio-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 190px);background:#87ceeb;"></div>
+                        <div id="studio-canvas-wrap" style="flex:1;width:100%;height:calc(100vh - 190px);min-height:400px;background:#87ceeb;"></div>
                         <div style="height:140px;background:#161522;border-top:1px solid #2d2b42;display:flex;gap:10px;padding:8px;">
                             <div style="flex:1;display:flex;flex-direction:column;">
                                 <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-weight:bold;color:#00e676;">Skrypt Lua (PPM = obrót kamery, WSAD+Q/E = lot)</span><button class="btn" style="padding:3px 10px;" onclick="runLuaScript()">Uruchom</button></div>
@@ -235,7 +235,6 @@ function renderHomeMiniAvatar() {
     w.innerHTML = ''; w.appendChild(ren.domElement); sc.add(new THREE.AmbientLight(0xffffff, 0.9));
     const m = buildBlockyCharacter(me?.avatar_data || currentAvatar); m.rotation.y = 0.35; sc.add(m); ren.render(sc, cam);
 }
-
 async function loadHomeFriendsStrip() {
     const data = await (await fetch('/api/friends')).json();
     const s = document.getElementById('home-friends-strip'); s.innerHTML = '';
@@ -268,6 +267,7 @@ async function openUserProfile(userId) {
     if (!u.items?.length) ib.textContent = 'Brak przedmiotów.';
     else { const g = el('div', 'grid-cards'); u.items.forEach(it => { const t = el('div', 'item-tile'); t.style.textAlign = 'center'; t.append(createItemPreviewCanvas(it), el('div', '', it.name), el('small', '', it.created)); g.appendChild(t); }); ib.appendChild(g); }
 }
+
 async function initSession() {
     const data = await (await fetch('/api/me')).json();
     const bar = document.getElementById('account-bar');
@@ -292,7 +292,6 @@ async function initSession() {
     else if (p.get('mode') === 'client' || lp.includes('play')) { openTab('games'); const mPlay = lp.match(/play\/(\d+)/); const gid = p.get('gameId') || (mPlay ? mPlay[1] : ''); if (gid) joinMultiplayerGame(gid); }
     else openTab('home');
 }
-
 function addRemotePlayer(p) { if (remotePlayers.has(p.id)) scene.remove(remotePlayers.get(p.id)); const m = buildBlockyCharacter(p.avatar || currentAvatar); m.position.set(p.x, p.y, p.z); scene.add(m); remotePlayers.set(p.id, m); }
 
 async function loadGamesCatalog(targetId = 'games-catalog') {
